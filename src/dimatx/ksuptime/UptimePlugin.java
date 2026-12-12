@@ -79,6 +79,7 @@ public final class UptimePlugin implements KioskPlugin {
                     Map<String, Object> data = Rollup.build(source, result);
                     lastData = data;
                     publish(data, false);
+                    host.status(String.valueOf(data.get("counts_text")), false);
                     break;
                 }
                 case "disconnected": {
@@ -146,6 +147,7 @@ public final class UptimePlugin implements KioskPlugin {
             if (ok) {
                 subscribedTemplate = template;
                 subscribeRetries = 0;
+                host.log("Uptime: template subscription accepted");
             } else {
                 host.status("Uptime: " + error, true);
                 scheduleResubscribe(15);

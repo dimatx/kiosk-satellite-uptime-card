@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Report the current counts in the plugin's status line (visible in Plugin Manager) and log subscription acceptance, to make card data easy to verify.
+
 ## 0.1.1
 
 - Fix template subscription events not reaching the card on some Home Assistant versions: the rendered payload is now located by walking the event instead of assuming one nesting.
