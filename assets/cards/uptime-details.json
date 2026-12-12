@@ -1,0 +1,108 @@
+{
+  "type": "box",
+  "padding": [12, 16],
+  "radius": "=size.radius",
+  "let": {
+    "d": "=data.uptime ?? {}",
+    "state": "=d.state ?? 'connecting'",
+    "stale": "=d.stale == true",
+    "total": "=num(d.total ?? 0) ?? 0",
+    "issues": "=d.issues ?? []",
+    "paused_list": "=d.paused_list ?? []",
+    "issues_overflow": "=num(d.issues_overflow ?? 0) ?? 0",
+    "paused_overflow": "=num(d.paused_overflow ?? 0) ?? 0",
+    "counts_text": "=d.counts_text ?? ''",
+    "show_paused": "=config.show_paused ?? true"
+  },
+  "child": {
+    "type": "column",
+    "align": "stretch",
+    "gap": 10,
+    "children": [
+      {"type": "text", "text": "Home Assistant unreachable — showing last received status", "visible": "=stale", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "Loading monitors…", "visible": "=state == 'connecting' && !stale", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "No monitors found. Check that the provider integration is set up in Home Assistant.", "visible": "=state == 'empty'", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "=counts_text", "visible": "=total > 0 && counts_text != ''", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "All monitors up", "visible": "=state == 'up'", "size": "=size.name", "weight": "semibold", "color": "=skin.text"},
+      {
+        "type": "repeat",
+        "items": "=issues",
+        "as": "issue",
+        "direction": "column",
+        "gap": 8,
+        "template": {
+          "type": "box",
+          "padding": [12, 14],
+          "radius": "=size.radius",
+          "fill": "=issue.status == 'down' ? '#842029' : '#624410'",
+          "tap": {"action": "=issue.id != null && issue.id != '' ? 'more-info' : 'none'", "entity": "=issue.id"},
+          "child": {
+            "type": "row",
+            "align": "center",
+            "gap": 12,
+            "children": [
+              {
+                "type": "box",
+                "width": 36,
+                "height": 36,
+                "radius": 999,
+                "child": {"type": "icon", "icon": "=issue.status == 'down' ? 'mdi:alert-circle' : issue.status == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:alert-circle-outline'", "size": 28, "color": "#FFFFFF"}
+              },
+              {
+                "type": "column",
+                "align": "start",
+                "gap": 3,
+                "flex": 1,
+                "children": [
+                  {"type": "text", "text": "=issue.name || issue.id", "size": "=size.name", "max_lines": 2, "color": "#FFFFFF"},
+                  {"type": "text", "text": "=issue.detail", "size": "=size.state", "max_lines": 2, "color": "#FFFFFF"}
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {"type": "text", "text": "='+' + str(issues_overflow) + ' more not shown'", "visible": "=issues_overflow > 0", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "Paused", "visible": "=show_paused == true && len(paused_list) > 0", "size": "=size.state", "weight": "semibold", "color": "=skin.muted"},
+      {
+        "type": "repeat",
+        "items": "=show_paused == true ? paused_list : []",
+        "as": "paused",
+        "direction": "column",
+        "gap": 8,
+        "template": {
+          "type": "box",
+          "padding": [12, 14],
+          "radius": "=size.radius",
+          "fill": "skin.box",
+          "tap": {"action": "=paused.id != null && paused.id != '' ? 'more-info' : 'none'", "entity": "=paused.id"},
+          "child": {
+            "type": "row",
+            "align": "center",
+            "gap": 12,
+            "children": [
+              {
+                "type": "box",
+                "width": 36,
+                "height": 36,
+                "radius": 999,
+                "child": {"type": "icon", "icon": "mdi:pause-circle-outline", "size": 28, "color": "skin.muted"}
+              },
+              {
+                "type": "column",
+                "align": "start",
+                "gap": 3,
+                "flex": 1,
+                "children": [
+                  {"type": "text", "text": "=paused.name || paused.id", "size": "=size.name", "max_lines": 2, "color": "skin.text"},
+                  {"type": "text", "text": "=paused.detail", "size": "=size.state", "max_lines": 2, "color": "skin.muted"}
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {"type": "text", "text": "='+' + str(paused_overflow) + ' more not shown'", "visible": "=show_paused == true && paused_overflow > 0", "size": "=size.state", "color": "=skin.muted"}
+    ]
+  }
+}

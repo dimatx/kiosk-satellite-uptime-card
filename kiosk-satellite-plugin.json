@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "ks-uptime-card",
+  "name": "Uptime card",
+  "icon": "icon.png",
+  "version": "0.1.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.10",
+  "entryClass": "dimatx.ksuptime.UptimePlugin",
+  "description": "A read-only uptime summary card for Kiosk Satellite native dashboards. It discovers monitors from Home Assistant (Checkmate, Uptime Kuma, or a list you pick) and shows the overall status at a glance, with the monitors that need attention in its popup.",
+  "author": "dimatx",
+  "license": "MIT",
+  "capabilities": ["dashboard.card", "ha"],
+  "settings": [
+    {
+      "key": "source",
+      "type": "select",
+      "title": "Status source",
+      "default": "checkmate",
+      "options": ["checkmate", "uptime_kuma", "manual"],
+      "group": "Home Assistant",
+      "description": "Where monitors come from. Checkmate and Uptime Kuma are discovered from the integration on their own; Manual uses the entities you list below."
+    },
+    {
+      "key": "manualEntities",
+      "type": "list",
+      "title": "Entities",
+      "addTitle": "Add entity",
+      "maxItems": 32,
+      "visibleWhen": {"key": "source", "equals": "manual"},
+      "group": "Home Assistant",
+      "description": "Entities to watch when the source is Manual. Binary sensors read on as up and off as down; sensors use their reading (up, down, online, offline and similar).",
+      "row": {"title": "entity"},
+      "default": [],
+      "fields": [
+        {"key": "entity", "type": "entity", "title": "Entity", "required": true}
+      ]
+    }
+  ],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "uptime",
+        "name": "Uptime",
+        "description": "Shows whether every discovered monitor is up, and which ones need attention.",
+        "icon": "mdi:heart-pulse",
+        "group": "information",
+        "template": "cards/uptime.json",
+        "size": {"columns": 12, "rows": 2},
+        "popup": {"template": "cards/uptime-details.json", "name": "Details", "icon": "mdi:heart-pulse"},
+        "settings": [
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Card title",
+            "default": ""
+          },
+          {
+            "key": "alert_background",
+            "type": "select",
+            "name": "Down / unknown / attention",
+            "default": "full",
+            "options": [
+              {"value": "full", "label": "Entire card colored"},
+              {"value": "icon", "label": "Colored icon only"}
+            ]
+          },
+          {
+            "key": "show_paused",
+            "type": "switch",
+            "name": "Show paused monitors in the popup",
+            "default": true
+          }
+        ]
+      }
+    ]
+  }
+}
