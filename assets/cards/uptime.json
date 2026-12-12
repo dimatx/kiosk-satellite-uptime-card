@@ -3,7 +3,7 @@
   "padding": "=config.grid_options.rows == 1 ? [4, 8, 4, 13] : (config.grid_options.columns ?? 12) <= 6 ? [8, 10] : [10, 16]",
   "radius": "=size.radius",
   "let": {
-    "d": "=data.uptime ?? {}",
+    "d": "=data.uptime",
     "state": "=d.state ?? 'connecting'",
     "stale": "=d.stale == true",
     "total": "=num(d.total ?? 0) ?? 0",

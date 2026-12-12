@@ -3,7 +3,7 @@
   "padding": [12, 16],
   "radius": "=size.radius",
   "let": {
-    "d": "=data.uptime ?? {}",
+    "d": "=data.uptime",
     "state": "=d.state ?? 'connecting'",
     "stale": "=d.stale == true",
     "total": "=num(d.total ?? 0) ?? 0",

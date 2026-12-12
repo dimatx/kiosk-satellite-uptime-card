@@ -46,6 +46,13 @@ final class Rollup {
         data.put("attention", 0);
         data.put("paused", 0);
         data.put("counts_text", "");
+        data.put("down_names", new ArrayList<>());
+        data.put("unknown_names", new ArrayList<>());
+        data.put("attention_names", new ArrayList<>());
+        data.put("issues", new ArrayList<>());
+        data.put("issues_overflow", 0);
+        data.put("paused_list", new ArrayList<>());
+        data.put("paused_overflow", 0);
         return data;
     }
 
@@ -92,7 +99,27 @@ final class Rollup {
         data.put("attention", attention.size());
         data.put("paused", paused.size());
         data.put("counts_text", countsText(up, total, down.size(), unknown.size(), attention.size(), paused.size()));
-        // DEBUG 0.1.4: scalar-only publish to isolate card-data delivery.
+        data.put("down_names", names(down));
+        data.put("unknown_names", names(unknown));
+        data.put("attention_names", names(attention));
+
+        List<Monitor> ordered = new ArrayList<>();
+        ordered.addAll(down);
+        ordered.addAll(unknown);
+        ordered.addAll(attention);
+        List<Object> issueRows = new ArrayList<>();
+        for (Monitor monitor : ordered.subList(0, Math.min(MAX_ROWS, ordered.size()))) {
+            issueRows.add(row(monitor));
+        }
+        data.put("issues", issueRows);
+        data.put("issues_overflow", Math.max(0, ordered.size() - issueRows.size()));
+
+        List<Object> pausedRows = new ArrayList<>();
+        for (Monitor monitor : paused.subList(0, Math.min(MAX_ROWS, paused.size()))) {
+            pausedRows.add(row(monitor));
+        }
+        data.put("paused_list", pausedRows);
+        data.put("paused_overflow", Math.max(0, paused.size() - pausedRows.size()));
         return data;
     }
 

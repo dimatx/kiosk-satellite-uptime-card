@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Fix the card templates: the expression language has no map literals, so the `data.uptime ?? {}` default failed to parse and the card never saw published data. The full payload (names, issue and paused rows) is published again.
+
 ## 0.1.3
 
 - Keep the published card data within the 16-key limit (drop the unused source, updated time and up count from the payload). Larger payloads were silently not drawn by the card.

@@ -16,6 +16,8 @@ class TemplatesTest(unittest.TestCase):
         for template in (summary, popup):
             text = json.dumps(template)
             self.assertIn("data.uptime", text)
+            # The expression language has no map literals; a `?? {}` default fails to parse.
+            self.assertNotIn("?? {}", text)
             self.assertNotIn("anim.", text)
             self.assertNotIn("ShyMoose", text)
             self.assertNotIn("shymoose", text)
