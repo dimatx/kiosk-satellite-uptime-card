@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Keep the published card data within the 16-key limit (drop the unused source, updated time and up count from the payload). Larger payloads were silently not drawn by the card.
+
 ## 0.1.2
 
 - Report the current counts in the plugin's status line (visible in Plugin Manager) and log subscription acceptance, to make card data easy to verify.

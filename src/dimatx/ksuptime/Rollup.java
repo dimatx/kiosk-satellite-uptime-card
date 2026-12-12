@@ -18,6 +18,7 @@ import org.json.JSONObject;
  * categories (down, unknown, attention, paused) without inventing freshness or staleness rules.
  * Precedence, most serious first: down, then unknown, then attention. Paused monitors are listed
  * on their own and never color the card. An empty discovery is its own state, never an all-clear.
+ * The published map stays within the card-data limit of 16 keys.
  */
 final class Rollup {
     private Rollup() {}
@@ -38,9 +39,8 @@ final class Rollup {
 
     /** The data published before the first provider answer arrives. */
     static Map<String, Object> emptyData(String source, String state, boolean stale) {
-        Map<String, Object> data = base(source, state, stale);
+        Map<String, Object> data = base(state, stale);
         data.put("total", 0);
-        data.put("up", 0);
         data.put("down", 0);
         data.put("unknown", 0);
         data.put("attention", 0);
@@ -92,9 +92,8 @@ final class Rollup {
             : !unknown.isEmpty() ? "unknown"
             : !attention.isEmpty() ? "attention" : "up";
 
-        Map<String, Object> data = base(source, state, false);
+        Map<String, Object> data = base(state, false);
         data.put("total", total);
-        data.put("up", up);
         data.put("down", down.size());
         data.put("unknown", unknown.size());
         data.put("attention", attention.size());
@@ -130,12 +129,12 @@ final class Rollup {
             + "|" + data.get("issues") + "|" + data.get("paused_list");
     }
 
-    private static Map<String, Object> base(String source, String state, boolean stale) {
+    // Card data is limited to 16 keys in all, so the published map carries only what the
+    // templates read (15 keys). Counts that are derivable (like "up") stay out.
+    private static Map<String, Object> base(String state, boolean stale) {
         Map<String, Object> data = new HashMap<>();
-        data.put("source", source);
         data.put("state", state);
         data.put("stale", stale);
-        data.put("updated_ms", System.currentTimeMillis());
         return data;
     }
 
