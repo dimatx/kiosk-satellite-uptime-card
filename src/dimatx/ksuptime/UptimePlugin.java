@@ -10,6 +10,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import me.jxl.kiosk.plugins.KioskPlugin;
 import me.jxl.kiosk.plugins.PluginHost;
+import org.json.JSONObject;
 
 /**
  * Discovers monitors in Home Assistant and publishes their rollup as {@code data.uptime} for the
@@ -72,7 +73,7 @@ public final class UptimePlugin implements KioskPlugin {
                 case "event": {
                     String result = extractResult(payload);
                     if (result == null) {
-                        host.log("Uptime: template event without a result");
+                        host.log("Uptime: no payload object in template event; keys=" + payload.keySet());
                         return;
                     }
                     Map<String, Object> data = Rollup.build(source, result);
@@ -192,15 +193,49 @@ public final class UptimePlugin implements KioskPlugin {
         host.publishCardData(DATA_KEY, data);
     }
 
+    /**
+     * Finds the provider's JSON object wherever the subscription event carries it. The rendered
+     * template is a JSON string, but the nesting between Home Assistant, the host bridge and this
+     * plugin is not assumed: the payload is walked for a string that parses to an object with a
+     * monitor total, or for such an object already decoded.
+     */
     private static String extractResult(Map<String, Object> payload) {
-        Object event = payload.get("event");
-        if (event instanceof Map) {
-            Object result = ((Map<?, ?>) event).get("result");
-            if (result instanceof String) return (String) result;
+        Object found = findPayload(payload, 0);
+        return found instanceof String ? (String) found : null;
+    }
+
+    private static Object findPayload(Object node, int depth) {
+        if (node == null || depth > 6) return null;
+        if (node instanceof String) {
+            String text = ((String) node).trim();
+            if (text.startsWith("{")) {
+                try {
+                    JSONObject object = new JSONObject(text);
+                    if (object.has("total") || object.has("issues")) return text;
+                } catch (Exception ignored) {
+                    // Not the payload; keep looking.
+                }
+            }
+            return null;
         }
-        if (event instanceof String) return (String) event;
-        Object result = payload.get("result");
-        return result instanceof String ? (String) result : null;
+        if (node instanceof Map) {
+            Map<?, ?> map = (Map<?, ?>) node;
+            if (map.containsKey("total") && map.containsKey("issues")) {
+                return new JSONObject(map).toString();
+            }
+            for (Object value : map.values()) {
+                Object found = findPayload(value, depth + 1);
+                if (found != null) return found;
+            }
+            return null;
+        }
+        if (node instanceof List) {
+            for (Object value : (List<?>) node) {
+                Object found = findPayload(value, depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void report(Throwable error) {
