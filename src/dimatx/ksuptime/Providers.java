@@ -15,10 +15,17 @@ import java.util.List;
 final class Providers {
     private Providers() {}
 
-    /** Checkmate: status sensors are enum sensors whose options include initializing and breached. */
+    /**
+     * Checkmate: status sensors are enum sensors whose options include initializing and breached.
+     * Candidates are pre-filtered by id pattern before any state is read: a render_template event
+     * carries every entity the template touched in its listener list, and the host drops events
+     * over 30 KB, so touching every sensor of a large integration loses the result. The enum and
+     * options check still decides membership; the pattern only narrows the read set. A status
+     * sensor renamed away from a {@code _status} id is missed by the pre-filter.
+     */
     static final String CHECKMATE =
         "{% set ns = namespace(total=0, issues=[]) %}"
-        + "{% for id in integration_entities('checkmate') if id.startswith('sensor.') %}"
+        + "{% for id in integration_entities('checkmate') if id is match('^sensor\\..*_status(_[0-9]+)?$') %}"
         + "{% set did = device_id(id) %}"
         + "{% if did and state_attr(id,'device_class')=='enum' and 'initializing' in (state_attr(id,'options') or []) and 'breached' in (state_attr(id,'options') or []) %}"
         + "{% set ns.total = ns.total + 1 %}"
@@ -40,7 +47,7 @@ final class Providers {
      */
     static final String UPTIME_KUMA =
         "{% set ns = namespace(total=0, issues=[]) %}"
-        + "{% for id in integration_entities('uptime_kuma') if id.startswith('sensor.') %}"
+        + "{% for id in integration_entities('uptime_kuma') if id is match('^sensor\\..*_status(_[0-9]+)?$') %}"
         + "{% set did = device_id(id) %}"
         + "{% if did and state_attr(id,'device_class')=='enum' and 'pending' in (state_attr(id,'options') or []) %}"
         + "{% set ns.total = ns.total + 1 %}"

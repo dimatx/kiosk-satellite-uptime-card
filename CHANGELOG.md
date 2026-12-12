@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Fix large integrations (Uptime Kuma) never reaching the card: a template event carries every entity it touched, and the host drops events over 30 KB. Discovery now pre-filters status candidates by entity id before reading state, keeping the event well under the limit. A status sensor renamed away from a `_status` id is missed by the pre-filter.
+
 ## 0.1.5
 
 - Fix the card templates: the expression language has no map literals, so the `data.uptime ?? {}` default failed to parse and the card never saw published data. The full payload (names, issue and paused rows) is published again.

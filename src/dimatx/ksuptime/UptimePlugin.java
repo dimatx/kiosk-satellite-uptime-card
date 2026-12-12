@@ -100,6 +100,10 @@ public final class UptimePlugin implements KioskPlugin {
                 case "overflow":
                     host.log("Uptime: template events dropped; the next change refreshes the card");
                     break;
+                case "too_large":
+                    host.log("Uptime: template result exceeds the host event size limit; "
+                        + "the card keeps the last received data");
+                    break;
                 default:
                     break;
             }
