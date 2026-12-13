@@ -45,6 +45,8 @@ jobs:
           python3 .ks-sdk/tools/build.py . --android-platform 35 --version "$version"
           python3 tests/test_package.py
           python3 tests/test_templates.py
+          python3 tests/test_rollup.py
+          node --test tests/test_appearance.js
           cd dist
           package="ks-uptime-card-$version.zip"
           sha256sum --check "$package.sha256"

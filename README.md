@@ -1,80 +1,81 @@
 # Uptime card for Kiosk Satellite
 
-A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every monitored service is up without opening another dashboard. The card discovers its monitors from Home Assistant on its own — no entity lists to maintain for the Checkmate and Uptime Kuma sources.
+<p align="center">
+  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime card for Kiosk Satellite showing an all-up summary and its details popup.">
+</p>
 
-## Installation
+A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every monitored service is up without opening another dashboard. The card discovers its monitors from Home Assistant on its own: there is no entity list to maintain for the Checkmate and Uptime Kuma sources.
 
-### Community Plugins (Recommended)
-
-Uptime card is listed in [Community Plugins](https://kiosksatellite.com/plugins/). Use the button below to open it in your Kiosk Satellite and install it.
+## Install and set up
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card)
 
-Or search for `Uptime card` in **Settings > Plugin Manager > Browse plugins**.
-
-### Manual
-
-1. Open **Settings > Plugin Manager** in Kiosk Satellite and turn on **Enable Plugins**.
-2. Choose **Add plugin**, paste `https://github.com/dimatx/kiosk-satellite-uptime-card` and choose **Preview**.
-3. Review the plugin and choose **Trust and install**.
-
-## Set up
-
-1. Enable **Uptime card** on each kiosk that will show the card. Under the plugin's **Status source** setting, pick where monitors come from: **Checkmate** (the default), **Uptime Kuma**, or **Manual** entities you list yourself. Checkmate and Uptime Kuma need no further setup — every monitor of the integration is discovered automatically.
-2. In the native dashboard editor, choose **Add card → Uptime**. Set the card title if you want one other than "Uptime", and adjust the card under **Size**.
-
-The card shows the provider's word as reported: it does not judge how fresh a reading is, and an empty discovery never reads as all-clear.
+1. Install using the button above, or paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, choose **Preview**, then **Trust and install**. Enable **Uptime card** on each kiosk that will show the card.
+2. In the plugin's settings, pick the **Status source**: **Checkmate** (the default), **Uptime Kuma**, or **Manual** entities you list yourself. Checkmate and Uptime Kuma need no further setup.
+3. In the native dashboard editor, choose **Add card → Uptime**. Optionally set a title, and adjust the card under **Size**.
 
 ## What the card shows
 
-| Provider state | Card |
+| Monitors | Card |
 | --- | --- |
-| Any monitor `down` | Red: the down monitors' names, then a count. A down monitor wins over every other state. |
-| Any monitor unknown or unavailable | Amber: the unknown monitors' names, distinct from down. |
-| Any monitor pending, initializing, in maintenance, or breached | Amber attention: their names, after down and unknown. |
-| Every monitor up | Neutral background with a green check: **All up**. Paused monitors are counted, not colored. |
-| No monitors discovered | **No monitors found** — the source integration may not be set up. |
-| Home Assistant unreachable | Gray **Home Assistant unreachable**, showing the last received counts. |
+| Any monitor is `down` | Red, with the down monitors' names. Down wins over every other state. |
+| Any monitor is unknown or unavailable | Amber, with the unknown monitors' names. |
+| Any monitor is pending, initializing, in maintenance or breached | Amber, with their names, after down and unknown. |
+| Every monitor is up | **All up**: neutral background with a green check. |
+| No monitors were discovered | Amber **No monitors found**: the source's integration may not be set up. Never shown as all-clear. |
+| Home Assistant is unreachable | Neutral **Home Assistant unreachable**, keeping the last received counts. |
 
-The counts line reads like `9/10 up · 1 down · 1 paused` — paused monitors are listed on their own in the popup (unless you turn that off in the card settings) and never make the card look broken.
+The counts line reads like `9/10 up · 1 down · 1 paused`. Paused monitors are counted but never color the card. The card shows each provider's state as reported; it does not judge how fresh a reading is. Under **Down / unknown / attention**, choose whether alert states color the entire card (the default) or only the icon.
 
-Tap the card to see the monitors that need attention, worst first: down, then unknown, then attention, longest-running first within each group. Each row shows how long the monitor has been in its state, its response time and uptime percentage when the provider supplies them, and a certificate countdown for Uptime Kuma monitors. Tap a row for the monitor's Home Assistant details. The popup shows up to 50 rows at a time and counts the rest.
+Tap the card for the details: monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state, and its response time, uptime and certificate countdown when the provider supplies them. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
 
 ## Sources
 
 | Source | How monitors are found |
 | --- | --- |
-| Checkmate | Every monitor device of the Checkmate integration: its status sensor and connectivity, response time and uptime siblings on the same device. |
-| Uptime Kuma | Every monitor device of the core Uptime Kuma integration: its status sensor, plain response time, 1-day uptime and certificate expiry on the same device. Unavailable monitors count as unknown. |
-| Manual | The entities you list in the plugin settings. Readings `on`, `up`, `online`, `ok`, `connected` and `home` count as up (so a connectivity binary sensor works as expected); anything else is reported as down or unknown as-is. |
+| Checkmate | Every monitor of the Checkmate integration: its status sensor, with response time and uptime from the same device. |
+| Uptime Kuma | Every monitor of the core Uptime Kuma integration: its status sensor, with response time, 1-day uptime and certificate expiry from the same device. |
+| Manual | Up to 32 entities you list. Readings `on`, `up`, `online`, `ok`, `connected` and `home` count as up, so a connectivity binary sensor works as expected; anything else is reported as down or unknown. |
 
-One source per plugin instance: every Uptime card on a kiosk shows the same source, though each card keeps its own title and appearance. New monitors appear within about 15 minutes (discovery refreshes on a timer) or at the next state change.
+The source is a plugin setting, so every Uptime card on a kiosk shows the same source; each card keeps its own title and appearance. New monitors appear at their next state change or within 15 minutes. Discovery finds status sensors by their `_status` entity ID suffix; a status sensor renamed to another ID is not found.
 
 ## Layout options
 
-Use **Size** in the dashboard editor. At **1 row** the card compacts to the icon plus a short verdict (`All up`, `1 down`, `2 unknown`, …); at 2 rows it shows the title and the counts line. Under **Down / unknown / attention**, choose whether alert states color the entire card (the default) or only the icon.
+| Size | Shows |
+| --- | --- |
+| 1–2 columns | The status icon, plus the number of problems at 2 columns. |
+| 1 row | The icon and a short verdict (`All up`, `2 down`) up to 6 columns, or the affected names when wider. |
+| 2 rows, 7–12 columns | Title, affected names and the counts line. |
+| 3+ rows, up to 6 columns | A vertical tile: icon, title, names when something is wrong, and counts. |
+
+On Kiosk Satellite 2026.12.11 or newer, the card shows as many names as fit followed by a count, such as **NAS, Router +2**.
 
 ## Privacy
 
-The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription renders the provider's monitors in Home Assistant, and no credentials are handled by the plugin. It sends no data to third parties and never changes anything in Home Assistant.
+The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription lets Home Assistant find the monitors. The plugin handles no credentials, sends no data to third parties and never changes anything in Home Assistant.
 
 ## Building and releasing
 
-For a local developer ZIP, run `python tools/build.py <path-to-kiosk-satellite-uptime-card>` from a checkout of the [Kiosk Satellite plugin SDK](https://github.com/jxlarrea/kiosk-satellite-plugins). Set `KS_PLUGIN_SDK` to that SDK checkout and run `python tests/test_package.py` and `python tests/test_templates.py` from this repository.
+For a local developer ZIP, run `python tools/build.py <path-to-this-repository>` from a checkout of the [Kiosk Satellite plugin SDK](https://github.com/jxlarrea/kiosk-satellite-plugins). With `KS_PLUGIN_SDK` set to that checkout, run the tests from this repository:
 
-For repository installs, publish a stable GitHub release tagged `vX.Y.Z`. The **Release** workflow builds the tagged source and attaches the manifest, ZIP, and SHA-256 checksum. Do not upload the assets by hand.
+```sh
+python tests/test_package.py
+python tests/test_templates.py
+python tests/test_rollup.py      # needs a JDK; downloads org.json once
+node --test tests/test_appearance.js
+```
 
-Once the workflow succeeds, run the SDK's [Community Plugins check](https://github.com/jxlarrea/kiosk-satellite-plugins#submit-your-plugin) against the public repository before submitting it to the directory.
+For repository installs, publish a stable GitHub release tagged `vX.Y.Z`. The **Release** workflow builds the tagged source, runs the tests and attaches the manifest, ZIP and SHA-256 checksum. Do not upload the assets by hand. Gaps found in the plugin SDK while building this card are in [docs/sdk-gaps.md](https://github.com/dimatx/kiosk-satellite-uptime-card/blob/main/docs/sdk-gaps.md).
 
-See the [changelog](/dimatx/kiosk-satellite-uptime-card/blob/main/CHANGELOG.md) for release history. For help or bug reports, use [GitHub Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
+See the [changelog](https://github.com/dimatx/kiosk-satellite-uptime-card/blob/main/CHANGELOG.md) for release history. For help or bug reports, use [GitHub Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
 
 ## More Kiosk Satellite plugins
 
-- [Navigation bar](https://github.com/dimatx/kiosk-satellite-navbar) — navigation for pages, menus and camera views.
-- [Action bar](https://github.com/dimatx/kiosk-satellite-action-bar) — controls for lights, shades, locks and more.
-- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance.
-- [Door card](https://github.com/dimatx/kiosk-satellite-door-card) — door and lock status at a glance.
+- [Navigation bar](https://github.com/dimatx/kiosk-satellite-navbar): navigation for pages, menus and camera views.
+- [Action bar](https://github.com/dimatx/kiosk-satellite-action-bar): controls for lights, shades, locks and more.
+- [Leak card](https://github.com/dimatx/ks-leak-card): leak and battery status at a glance.
+- [Door card](https://github.com/dimatx/kiosk-satellite-door-card): door and lock status at a glance.
 
 ## License
 
-MIT. See [LICENSE](/dimatx/kiosk-satellite-uptime-card/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/dimatx/kiosk-satellite-uptime-card/blob/main/LICENSE).

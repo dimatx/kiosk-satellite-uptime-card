@@ -8,113 +8,133 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import me.jxl.kiosk.plugins.KioskPlugin;
 import me.jxl.kiosk.plugins.PluginHost;
-import org.json.JSONObject;
 
 /**
  * Discovers monitors in Home Assistant and publishes their rollup as {@code data.uptime} for the
  * Uptime card. Discovery is one {@code render_template} subscription per source: Home Assistant
- * renders the provider template (see {@link Providers}) and sends the JSON result on every change.
- * The subscription is refreshed every 15 minutes so monitors added to the integration appear
- * without a restart, and a disconnect republishes the last data flagged stale.
+ * renders the provider template (see {@link Providers}) and sends the result on every change.
+ *
+ * <p>All state is confined to one worker thread: host callbacks, subscription events and timers
+ * only enqueue work on it. Each subscription attempt carries a generation number, so a late
+ * answer for a subscription that was already replaced is ignored. A failed subscription is retried
+ * with backoff for as long as the plugin runs; discovery is refreshed every 15 minutes so monitors
+ * added to the integration appear without a restart.
  */
 public final class UptimePlugin implements KioskPlugin {
     private static final String SUBSCRIPTION_KEY = "uptime";
     private static final String DATA_KEY = "uptime";
     private static final long REDISCOVERY_MINUTES = 15;
+    private static final long[] RETRY_SECONDS = {5, 15, 30, 60, 120, 300};
+    private static final int MAX_MANUAL_ENTITIES = 32;
+    private static final Pattern ENTITY_ID = Pattern.compile("^[a-z0-9_]+\\.[a-z0-9_]+$");
 
     private PluginHost host;
+    private ScheduledExecutorService worker;
+    private volatile boolean stopped;
+
     private String source = "checkmate";
     private List<String> manualIds = new ArrayList<>();
-    private String subscribedTemplate;
+    private String activeTemplate;
+    private int generation;
+    private int failures;
+    private boolean retryPending;
     private Map<String, Object> lastData;
     private String lastSignature;
-    private ScheduledExecutorService timer;
-    private volatile boolean stopped;
-    private int subscribeRetries;
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
         this.stopped = false;
-        try {
+        worker = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "ks-uptime-card");
+            thread.setDaemon(true);
+            return thread;
+        });
+        run(() -> {
             applySettings(settings);
-            publish(Rollup.emptyData(source, "connecting", false), true);
-            ensureSubscription();
-            timer = Executors.newSingleThreadScheduledExecutor();
-            timer.scheduleAtFixedRate(this::rediscover, REDISCOVERY_MINUTES, REDISCOVERY_MINUTES, TimeUnit.MINUTES);
-        } catch (Throwable error) {
-            report(error);
-        }
+            publish(Rollup.emptyData("connecting", false), true);
+            subscribe();
+        });
+        worker.scheduleWithFixedDelay(() -> guarded(this::rediscover),
+            REDISCOVERY_MINUTES, REDISCOVERY_MINUTES, TimeUnit.MINUTES);
     }
 
     @Override public void configure(Map<String, Object> settings) {
-        if (host == null || stopped) return;
-        try {
+        run(() -> {
+            String before = Providers.templateFor(source, manualIds);
             applySettings(settings);
-            String template = Providers.templateFor(source, manualIds);
-            if (!template.equals(subscribedTemplate)) {
-                lastSignature = null;
-                publish(Rollup.emptyData(source, "connecting", false), true);
-                resubscribe();
+            if (!before.equals(Providers.templateFor(source, manualIds))) {
+                lastData = null;
+                publish(Rollup.emptyData("connecting", false), true);
+                failures = 0;
+                restart();
             }
-        } catch (Throwable error) {
-            report(error);
-        }
+        });
     }
 
     @Override public void execute(String command, Map<String, Object> arguments) {}
 
     @Override public void onEvent(String event, Map<String, Object> payload) {
-        if (stopped || host == null || !("ks.ha.subscription." + SUBSCRIPTION_KEY).equals(event)) return;
-        try {
-            String type = String.valueOf(payload.get("type"));
-            switch (type) {
-                case "event": {
-                    String result = extractResult(payload);
-                    if (result == null) {
-                        host.log("Uptime: no payload object in template event; keys=" + payload.keySet());
-                        return;
-                    }
-                    Map<String, Object> data = Rollup.build(source, result);
-                    lastData = data;
-                    publish(data, false);
-                    host.status(String.valueOf(data.get("counts_text")), false);
-                    break;
-                }
-                case "disconnected": {
-                    if (lastData != null) {
-                        Map<String, Object> stale = new HashMap<>(lastData);
-                        stale.put("stale", true);
-                        publish(stale, true);
-                    } else {
-                        publish(Rollup.emptyData(source, "connecting", true), true);
-                    }
-                    break;
-                }
-                case "ended":
-                    host.log("Uptime: template subscription ended; resubscribing");
-                    subscribedTemplate = null;
-                    scheduleResubscribe(5);
-                    break;
-                case "overflow":
-                    host.log("Uptime: template events dropped; the next change refreshes the card");
-                    break;
-                case "too_large":
-                    host.log("Uptime: template result exceeds the host event size limit; "
-                        + "the card keeps the last received data");
-                    break;
-                default:
-                    break;
-            }
-        } catch (Throwable error) {
-            report(error);
-        }
+        if (!("ks.ha.subscription." + SUBSCRIPTION_KEY).equals(event) || payload == null) return;
+        run(() -> handle(payload));
     }
 
     @Override public void stop() {
         stopped = true;
-        if (timer != null) timer.shutdownNow();
+        if (worker != null) worker.shutdownNow();
+    }
+
+    private void handle(Map<String, Object> payload) throws Exception {
+        String type = String.valueOf(payload.get("type"));
+        switch (type) {
+            case "event": {
+                Object event = payload.get("event");
+                String error = TemplateEvents.error(event);
+                if (error != null) {
+                    host.status("Uptime: template error: " + error, true);
+                    return;
+                }
+                String result = TemplateEvents.result(event);
+                if (result == null) {
+                    host.log("Uptime: template event without a result");
+                    return;
+                }
+                Map<String, Object> data = Rollup.build(result);
+                lastData = data;
+                publish(data, false);
+                host.status(statusLine(data), false);
+                break;
+            }
+            case "disconnected":
+                if (lastData != null) {
+                    Map<String, Object> stale = new HashMap<>(lastData);
+                    stale.put("stale", true);
+                    publish(stale, false);
+                } else {
+                    publish(Rollup.emptyData("connecting", true), false);
+                }
+                host.status("Uptime: Home Assistant disconnected; showing the last received status", false);
+                break;
+            case "resubscribed":
+                host.log("Uptime: resubscribed after a reconnect");
+                break;
+            case "ended":
+                host.log("Uptime: Home Assistant ended the subscription; retrying");
+                activeTemplate = null;
+                scheduleRetry();
+                break;
+            case "overflow":
+                host.log("Uptime: template events dropped; the next change refreshes the card");
+                break;
+            case "too_large":
+                host.status("Uptime: the monitor list is larger than the host allows; "
+                    + "showing the last received status", true);
+                break;
+            default:
+                break;
+        }
     }
 
     private void applySettings(Map<String, Object> settings) {
@@ -123,73 +143,63 @@ public final class UptimePlugin implements KioskPlugin {
         if ("uptime_kuma".equals(value) || "manual".equals(value) || "checkmate".equals(value)) {
             source = (String) value;
         }
-        Object entities = settings.get("manualEntities");
         List<String> ids = new ArrayList<>();
+        Object entities = settings.get("manualEntities");
         if (entities instanceof List) {
             for (Object row : (List<?>) entities) {
-                if (row instanceof Map) {
-                    Object entity = ((Map<?, ?>) row).get("entity");
-                    if (entity instanceof String && !((String) entity).trim().isEmpty()) {
-                        ids.add(((String) entity).trim());
-                    }
-                } else if (row instanceof String && !((String) row).trim().isEmpty()) {
-                    ids.add(((String) row).trim());
-                }
+                Object entity = row instanceof Map ? ((Map<?, ?>) row).get("entity") : row;
+                if (!(entity instanceof String)) continue;
+                String id = ((String) entity).trim();
+                if (ENTITY_ID.matcher(id).matches() && !ids.contains(id)) ids.add(id);
+                if (ids.size() == MAX_MANUAL_ENTITIES) break;
             }
         }
-        manualIds = new ArrayList<>(ids.subList(0, Math.min(32, ids.size())));
+        manualIds = ids;
     }
 
-    private void ensureSubscription() {
-        if (subscribedTemplate != null) return;
-        String template = Providers.templateFor(source, manualIds);
+    private void subscribe() {
+        if (stopped || activeTemplate != null) return;
+        final int attempt = ++generation;
+        final String template = Providers.templateFor(source, manualIds);
         Map<String, Object> message = new HashMap<>();
         message.put("type", "render_template");
         message.put("template", template);
-        host.haSubscribe(SUBSCRIPTION_KEY, message, (ok, data, error) -> {
-            if (stopped) return;
+        message.put("report_errors", true);
+        host.haSubscribe(SUBSCRIPTION_KEY, message, (ok, data, error) -> run(() -> {
+            if (attempt != generation) return;
             if (ok) {
-                subscribedTemplate = template;
-                subscribeRetries = 0;
+                activeTemplate = template;
+                failures = 0;
                 host.log("Uptime: template subscription accepted");
             } else {
-                host.status("Uptime: " + error, true);
-                scheduleResubscribe(15);
+                host.status("Uptime: could not subscribe to Home Assistant: " + error, true);
+                scheduleRetry();
             }
-        });
+        }));
     }
 
-    private void resubscribe() {
-        subscribedTemplate = null;
+    /** Ends the current subscription, if any, and subscribes again with the current settings. */
+    private void restart() {
+        generation++;
+        activeTemplate = null;
         host.haUnsubscribe(SUBSCRIPTION_KEY);
-        scheduleResubscribe(2);
+        subscribe();
     }
 
     private void rediscover() {
-        if (stopped || host == null) return;
-        try {
-            resubscribe();
-            host.log("Uptime: refreshed monitor discovery");
-        } catch (Throwable error) {
-            report(error);
-        }
+        if (retryPending) return;
+        restart();
     }
 
-    private void scheduleResubscribe(long delaySeconds) {
-        if (timer == null || stopped) return;
-        if (++subscribeRetries > 4) {
-            host.log("Uptime: subscription retries paused until the next discovery refresh");
-            return;
-        }
-        timer.schedule(() -> {
-            if (!stopped && host != null) {
-                try {
-                    ensureSubscription();
-                } catch (Throwable error) {
-                    report(error);
-                }
-            }
-        }, delaySeconds, TimeUnit.SECONDS);
+    private void scheduleRetry() {
+        if (stopped || retryPending) return;
+        long delay = RETRY_SECONDS[Math.min(failures, RETRY_SECONDS.length - 1)];
+        failures++;
+        retryPending = true;
+        worker.schedule(() -> guarded(() -> {
+            retryPending = false;
+            restart();
+        }), delay, TimeUnit.SECONDS);
     }
 
     private void publish(Map<String, Object> data, boolean force) {
@@ -199,57 +209,34 @@ public final class UptimePlugin implements KioskPlugin {
         host.publishCardData(DATA_KEY, data);
     }
 
-    /**
-     * Finds the provider's JSON object wherever the subscription event carries it. The rendered
-     * template is a JSON string, but the nesting between Home Assistant, the host bridge and this
-     * plugin is not assumed: the payload is walked for a string that parses to an object with a
-     * monitor total, or for such an object already decoded.
-     */
-    private static String extractResult(Map<String, Object> payload) {
-        Object found = findPayload(payload, 0);
-        return found instanceof String ? (String) found : null;
+    private static String statusLine(Map<String, Object> data) {
+        String counts = String.valueOf(data.get("counts_text"));
+        return counts.isEmpty() ? "Uptime: no monitors found for this source" : counts;
     }
 
-    private static Object findPayload(Object node, int depth) {
-        if (node == null || depth > 6) return null;
-        if (node instanceof String) {
-            String text = ((String) node).trim();
-            if (text.startsWith("{")) {
-                try {
-                    JSONObject object = new JSONObject(text);
-                    if (object.has("total") || object.has("issues")) return text;
-                } catch (Exception ignored) {
-                    // Not the payload; keep looking.
-                }
-            }
-            return null;
-        }
-        if (node instanceof Map) {
-            Map<?, ?> map = (Map<?, ?>) node;
-            if (map.containsKey("total") && map.containsKey("issues")) {
-                return new JSONObject(map).toString();
-            }
-            for (Object value : map.values()) {
-                Object found = findPayload(value, depth + 1);
-                if (found != null) return found;
-            }
-            return null;
-        }
-        if (node instanceof List) {
-            for (Object value : (List<?>) node) {
-                Object found = findPayload(value, depth + 1);
-                if (found != null) return found;
-            }
-        }
-        return null;
+    private interface Work {
+        void run() throws Exception;
     }
 
-    private void report(Throwable error) {
-        if (host == null) return;
+    private void run(Work work) {
+        if (stopped || worker == null) return;
         try {
-            host.status("Uptime: " + String.valueOf(error.getMessage()), true);
-        } catch (Throwable ignored) {
-            // The host is already gone; nothing left to report to.
+            worker.execute(() -> guarded(work));
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Stopped while the work was being queued.
+        }
+    }
+
+    private void guarded(Work work) {
+        if (stopped || host == null) return;
+        try {
+            work.run();
+        } catch (Throwable error) {
+            try {
+                host.status("Uptime: " + error, true);
+            } catch (Throwable ignored) {
+                // The host is already gone; nothing left to report to.
+            }
         }
     }
 }

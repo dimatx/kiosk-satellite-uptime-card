@@ -1,12 +1,30 @@
 # Changelog
 
+## 0.2.0
+
+Reliability:
+
+- Fix the card staying on "Loading monitors" forever when Home Assistant was unreachable for about a minute while the plugin started: failed subscriptions are now retried with backoff (up to every 5 minutes) for as long as the plugin runs.
+- Popup durations ("Down for 2h") are worked out live on the kiosk instead of frozen at the last Home Assistant update.
+- Home Assistant template errors are now reported in the plugin's status instead of failing silently, and the rendered result is read directly from the event's `result` instead of searching the whole event.
+- All plugin state runs on one worker thread, so a late answer for a replaced subscription can no longer revive it after a settings change.
+- Manual entities are validated as entity IDs and de-duplicated.
+
+Look and feel:
+
+- New plugin icon in the style of the other dimatx Kiosk Satellite plugins.
+- The popup groups monitors under **Down**, **Unknown**, **Needs attention** and **Paused** headers, with calmer rows: the color is in each row's status disc instead of filling every row.
+- With no monitors found, the card is amber, like the Door and Leak cards' setup warnings. Home Assistant unreachable has its own icon.
+- The title reads as a label, as on the other cards; the icon-only alert setting colors the icon's disc, as on the Door card; and the card shows the number of problems at 2 columns.
+- Affected names now leave room for the counts line instead of overflowing a 2-row card, and "All up" no longer repeats the paused count shown just below it.
+
 ## 0.1.11
 
 - Center the icon at 1-2 columns.
 
 ## 0.1.10
 
-- Center the icon at 1-2 columns (the hidden text column no longer claims flex space).
+- Release attempt for the icon centering; superseded by 0.1.11.
 
 ## 0.1.9
 
@@ -27,6 +45,10 @@
 ## 0.1.5
 
 - Fix the card templates: the expression language has no map literals, so the `data.uptime ?? {}` default failed to parse and the card never saw published data. The full payload (names, issue and paused rows) is published again.
+
+## 0.1.4
+
+- Debug build; superseded by 0.1.5.
 
 ## 0.1.3
 

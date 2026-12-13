@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -38,7 +39,7 @@ final class Rollup {
     }
 
     /** The data published before the first provider answer arrives. */
-    static Map<String, Object> emptyData(String source, String state, boolean stale) {
+    static Map<String, Object> emptyData(String state, boolean stale) {
         Map<String, Object> data = base(state, stale);
         data.put("total", 0);
         data.put("down", 0);
@@ -56,7 +57,7 @@ final class Rollup {
         return data;
     }
 
-    static Map<String, Object> build(String source, String payloadJson) throws Exception {
+    static Map<String, Object> build(String payloadJson) throws Exception {
         JSONObject root = new JSONObject(payloadJson);
         int total = Math.max(0, root.optInt("total", 0));
         JSONArray issues = root.optJSONArray("issues");
@@ -123,10 +124,13 @@ final class Rollup {
         return data;
     }
 
-    /** A comparable signature of everything the card shows, for publish-only-on-change. */
+    /**
+     * A comparable signature of everything the card shows, for publish-only-on-change. Rows carry
+     * only stable values (the template works out durations from {@code since_ms}), so an unchanged
+     * rollup has an unchanged signature.
+     */
     static String signature(Map<String, Object> data) {
-        return data.get("state") + "|" + data.get("counts_text") + "|" + data.get("stale")
-            + "|" + data.get("issues") + "|" + data.get("paused_list");
+        return new JSONObject(new TreeMap<>(data)).toString();
     }
 
     // Card data is limited to 16 keys in all, so the published map carries only what the
@@ -194,7 +198,6 @@ final class Rollup {
         row.put("status_label", monitor.label);
         row.put("since_ms", monitor.sinceMs);
         List<String> parts = new ArrayList<>();
-        parts.add(monitor.label + duration(monitor.sinceMs));
         if (monitor.responseMs != null) parts.add(responseText(monitor.responseMs));
         if (monitor.uptimePct != null) parts.add(trimNumber(monitor.uptimePct, 1) + "% up");
         if (monitor.certDays != null) {
@@ -202,17 +205,6 @@ final class Rollup {
         }
         row.put("detail", String.join(" · ", parts));
         return row;
-    }
-
-    private static String duration(long sinceMs) {
-        if (sinceMs <= 0) return "";
-        long seconds = Math.max(0, (System.currentTimeMillis() - sinceMs) / 1000);
-        if (seconds < 60) return " " + seconds + "s";
-        long minutes = seconds / 60;
-        if (minutes < 60) return " " + minutes + "m";
-        long hours = minutes / 60;
-        if (hours < 48) return " " + hours + "h";
-        return " " + (hours / 24) + "d";
     }
 
     private static String responseText(double ms) {

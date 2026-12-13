@@ -52,9 +52,11 @@ belong in `haSubscribe` and documents the generic wrapper, but provides no concr
 the rendered value's location inside a template event or of template failure handling.
 
 Add a complete `render_template` subscription example with representative success and error
-payloads, distinguishing subscription rejection from errors after acceptance. This plugin
-currently searches the payload for its JSON object; that is a workaround, not a documented
-contract other plugin authors should have to reproduce.
+payloads, distinguishing subscription rejection from errors after acceptance. This plugin reads
+`event.result`, accepting it as text or as an already-parsed object (Home Assistant parses a
+result that looks like a Python literal, so the type depends on the content), and sets
+`report_errors` to receive template errors as `{error, level}`. Both were learned from Home
+Assistant and Kiosk Satellite source, not from the plugin docs.
 
 ## 5. Card-data limits and remote diagnostics need clarification (2026-12-12, Kiosk Satellite 2026.12.15)
 

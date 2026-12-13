@@ -23,9 +23,9 @@ class TemplatesTest(unittest.TestCase):
             self.assertNotIn("shymoose", text)
 
         lets = summary["let"]
-        for key in ("state", "stale", "down", "unknown", "attention", "paused",
-                    "down_names", "unknown_names", "attention_names", "counts_text",
-                    "healthy", "on_fill", "compact"):
+        for key in ("state", "stale", "down", "unknown", "attention", "paused", "names",
+                    "counts_text", "healthy", "problem", "on_fill", "disc_fill", "icon_name",
+                    "status_text", "status_lines", "compact", "vertical"):
             self.assertIn(key, lets)
 
         popup_text = json.dumps(popup)

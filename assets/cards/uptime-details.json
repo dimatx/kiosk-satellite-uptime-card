@@ -7,23 +7,65 @@
     "state": "=d.state ?? 'connecting'",
     "stale": "=d.stale == true",
     "total": "=num(d.total ?? 0) ?? 0",
+    "down": "=num(d.down ?? 0) ?? 0",
+    "unknown": "=num(d.unknown ?? 0) ?? 0",
+    "attention": "=num(d.attention ?? 0) ?? 0",
+    "paused": "=num(d.paused ?? 0) ?? 0",
     "issues": "=d.issues ?? []",
     "paused_list": "=d.paused_list ?? []",
     "issues_overflow": "=num(d.issues_overflow ?? 0) ?? 0",
     "paused_overflow": "=num(d.paused_overflow ?? 0) ?? 0",
     "counts_text": "=d.counts_text ?? ''",
-    "show_paused": "=config.show_paused ?? true"
+    "show_paused": "=config.show_paused ?? true",
+    "tick": "=now.minute"
   },
   "child": {
     "type": "column",
     "align": "stretch",
     "gap": 10,
     "children": [
-      {"type": "text", "text": "Home Assistant unreachable — showing last received status", "visible": "=stale", "size": "=size.state", "color": "=skin.muted"},
+      {
+        "type": "box",
+        "visible": "=stale",
+        "padding": [12, 14],
+        "radius": "=size.radius",
+        "fill": "=skin.box",
+        "child": {
+          "type": "row",
+          "align": "center",
+          "gap": 12,
+          "children": [
+            {"type": "icon", "icon": "mdi:cloud-off-outline", "size": 24, "color": "=skin.muted"},
+            {"type": "text", "text": "Home Assistant unreachable. Showing the last received status.", "flex": 1, "size": "=size.state", "max_lines": 2, "color": "=skin.text"}
+          ]
+        }
+      },
       {"type": "text", "text": "Loading monitors…", "visible": "=state == 'connecting' && !stale", "size": "=size.state", "color": "=skin.muted"},
-      {"type": "text", "text": "No monitors found. Check that the provider integration is set up in Home Assistant.", "visible": "=state == 'empty'", "size": "=size.state", "color": "=skin.muted"},
+      {"type": "text", "text": "No monitors found. Check that the status source's integration is set up in Home Assistant, or pick another source in the plugin settings.", "visible": "=state == 'empty' && !stale", "size": "=size.state", "color": "=skin.muted"},
       {"type": "text", "text": "=counts_text", "visible": "=total > 0 && counts_text != ''", "size": "=size.state", "color": "=skin.muted"},
-      {"type": "text", "text": "All monitors up", "visible": "=state == 'up'", "size": "=size.name", "weight": "semibold", "color": "=skin.text"},
+      {
+        "type": "box",
+        "visible": "=state == 'up'",
+        "padding": [12, 14],
+        "radius": "=size.radius",
+        "fill": "=skin.box",
+        "child": {
+          "type": "row",
+          "align": "center",
+          "gap": 12,
+          "children": [
+            {
+              "type": "box",
+              "width": 36,
+              "height": 36,
+              "radius": 999,
+              "fill": "#174C35",
+              "child": {"type": "icon", "icon": "mdi:check", "size": 22, "color": "#A5E9C2"}
+            },
+            {"type": "text", "text": "All monitors up", "flex": 1, "size": "=size.name", "weight": "semibold", "color": "=skin.text"}
+          ]
+        }
+      },
       {
         "type": "repeat",
         "items": "=issues",
@@ -31,51 +73,77 @@
         "direction": "column",
         "gap": 8,
         "template": {
-          "type": "box",
-          "padding": [12, 14],
-          "radius": "=size.radius",
-          "fill": "=issue.status == 'down' ? '#842029' : '#624410'",
-          "tap": {"action": "=issue.id != null && issue.id != '' ? 'more-info' : 'none'", "entity": "=issue.id"},
-          "child": {
-            "type": "row",
-            "align": "center",
-            "gap": 12,
-            "children": [
-              {
-                "type": "box",
-                "width": 36,
-                "height": 36,
-                "radius": 999,
-                "child": {"type": "icon", "icon": "=issue.status == 'down' ? 'mdi:alert-circle' : issue.status == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:alert-circle-outline'", "size": 28, "color": "#FFFFFF"}
-              },
-              {
-                "type": "column",
-                "align": "start",
-                "gap": 3,
-                "flex": 1,
+          "type": "column",
+          "align": "stretch",
+          "gap": 8,
+          "let": {
+            "first": "=index == 0 || issues[index - 1].status != issue.status",
+            "minutes": "=num(issue.since_ms ?? 0) > 0 ? max(0, -minutes_until(issue.since_ms) + tick * 0) : null",
+            "for_text": "=minutes == null ? '' : minutes < 1 ? ' just now' : minutes < 60 ? ' for ' + str(minutes) + 'm' : minutes < 2880 ? ' for ' + str(floor(minutes / 60)) + 'h' : ' for ' + str(floor(minutes / 1440)) + 'd'",
+            "detail": "=(issue.status_label ?? '') + for_text + ((issue.detail ?? '') != '' ? ' · ' + issue.detail : '')"
+          },
+          "children": [
+            {
+              "type": "text",
+              "visible": "=first",
+              "text": "=issue.status == 'down' ? 'Down · ' + str(down) : issue.status == 'unknown' ? 'Unknown · ' + str(unknown) : 'Needs attention · ' + str(attention)",
+              "size": "=size.state",
+              "weight": "semibold",
+              "color": "=skin.muted"
+            },
+            {
+              "type": "box",
+              "padding": [12, 14],
+              "radius": "=size.radius",
+              "fill": "=skin.box",
+              "tap": {"action": "=(issue.id ?? '') != '' ? 'more-info' : 'none'", "entity": "=issue.id"},
+              "child": {
+                "type": "row",
+                "align": "center",
+                "gap": 12,
                 "children": [
-                  {"type": "text", "text": "=issue.name || issue.id", "size": "=size.name", "max_lines": 2, "color": "#FFFFFF"},
-                  {"type": "text", "text": "=issue.detail", "size": "=size.state", "max_lines": 2, "color": "#FFFFFF"}
+                  {
+                    "type": "box",
+                    "width": 36,
+                    "height": 36,
+                    "radius": 999,
+                    "fill": "=issue.status == 'down' ? '#842029' : '#624410'",
+                    "child": {"type": "icon", "icon": "=issue.status == 'down' ? 'mdi:alert-circle-outline' : issue.status == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:clock-alert-outline'", "size": 22, "color": "#FFFFFF"}
+                  },
+                  {
+                    "type": "column",
+                    "align": "start",
+                    "gap": 3,
+                    "flex": 1,
+                    "children": [
+                      {"type": "text", "text": "=issue.name || issue.id", "size": "=size.name", "max_lines": 2, "color": "=skin.text"},
+                      {"type": "text", "text": "=detail", "size": "=size.state", "max_lines": 2, "color": "=skin.muted"}
+                    ]
+                  }
                 ]
               }
-            ]
-          }
+            }
+          ]
         }
       },
       {"type": "text", "text": "='+' + str(issues_overflow) + ' more not shown'", "visible": "=issues_overflow > 0", "size": "=size.state", "color": "=skin.muted"},
-      {"type": "text", "text": "Paused", "visible": "=show_paused == true && len(paused_list) > 0", "size": "=size.state", "weight": "semibold", "color": "=skin.muted"},
+      {"type": "text", "text": "='Paused · ' + str(paused)", "visible": "=show_paused == true && len(paused_list) > 0", "size": "=size.state", "weight": "semibold", "color": "=skin.muted"},
       {
         "type": "repeat",
         "items": "=show_paused == true ? paused_list : []",
-        "as": "paused",
+        "as": "monitor",
         "direction": "column",
         "gap": 8,
         "template": {
           "type": "box",
           "padding": [12, 14],
           "radius": "=size.radius",
-          "fill": "skin.box",
-          "tap": {"action": "=paused.id != null && paused.id != '' ? 'more-info' : 'none'", "entity": "=paused.id"},
+          "fill": "=skin.box",
+          "tap": {"action": "=(monitor.id ?? '') != '' ? 'more-info' : 'none'", "entity": "=monitor.id"},
+          "let": {
+            "minutes": "=num(monitor.since_ms ?? 0) > 0 ? max(0, -minutes_until(monitor.since_ms) + tick * 0) : null",
+            "for_text": "=minutes == null ? '' : minutes < 60 ? '' : minutes < 2880 ? ' for ' + str(floor(minutes / 60)) + 'h' : ' for ' + str(floor(minutes / 1440)) + 'd'"
+          },
           "child": {
             "type": "row",
             "align": "center",
@@ -86,7 +154,7 @@
                 "width": 36,
                 "height": 36,
                 "radius": 999,
-                "child": {"type": "icon", "icon": "mdi:pause-circle-outline", "size": 28, "color": "skin.muted"}
+                "child": {"type": "icon", "icon": "mdi:pause-circle-outline", "size": 24, "color": "=skin.muted"}
               },
               {
                 "type": "column",
@@ -94,8 +162,8 @@
                 "gap": 3,
                 "flex": 1,
                 "children": [
-                  {"type": "text", "text": "=paused.name || paused.id", "size": "=size.name", "max_lines": 2, "color": "skin.text"},
-                  {"type": "text", "text": "=paused.detail", "size": "=size.state", "max_lines": 2, "color": "skin.muted"}
+                  {"type": "text", "text": "=monitor.name || monitor.id", "size": "=size.name", "max_lines": 2, "color": "=skin.text"},
+                  {"type": "text", "text": "='Paused' + for_text", "size": "=size.state", "max_lines": 1, "color": "=skin.muted"}
                 ]
               }
             ]
