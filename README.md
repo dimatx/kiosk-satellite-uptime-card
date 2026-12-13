@@ -1,7 +1,7 @@
 # Uptime card for Kiosk Satellite
 
 <p align="center">
-  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime card for Kiosk Satellite showing an all-up summary and its details popup.">
+  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards in horizontal and vertical sizes: all monitors up in green, and 9 unknown in amber, with one card using the full-card color option.">
 </p>
 
 A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every monitored service is up without opening another dashboard. The card discovers its monitors from Home Assistant on its own: there is no entity list to maintain for the Checkmate and Uptime Kuma sources.
@@ -16,18 +16,20 @@ A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every 
 
 ## What the card shows
 
-| Monitors | Card |
-| --- | --- |
-| Any monitor is `down` | Red, with the down monitors' names. Down wins over every other state. |
-| Any monitor is unknown or unavailable | Amber, with the unknown monitors' names. |
-| Any monitor is pending, initializing, in maintenance or breached | Amber, with their names, after down and unknown. |
-| Every monitor is up | **All up**: neutral background with a green check. |
-| No monitors were discovered | Amber **No monitors found**: the source's integration may not be set up. Never shown as all-clear. |
-| Home Assistant is unreachable | Neutral **Home Assistant unreachable**, keeping the last received counts. |
+The card looks like the native tiles beside it: a heart-pulse icon in a tinted disc, the card's name, and a short status underneath.
 
-The counts line reads like `9/10 up · 1 down · 1 paused`. Paused monitors are counted but never color the card. The card shows each provider's state as reported; it does not judge how fresh a reading is. Under **Down / unknown / attention**, choose whether alert states color the entire card (the default) or only the icon.
+| Monitors | Icon | Status |
+| --- | --- | --- |
+| Every monitor is up | Green | `92/92 up`, plus `· 2 paused` on wide cards. Paused monitors never color the card. |
+| Any monitor is `down` | Red | The down monitors' names on wide cards, otherwise `2 down`. Down wins over every other state. |
+| Any monitor is unknown or unavailable | Amber | Their names, or `9 unknown`. |
+| Any monitor is pending, initializing, in maintenance or breached | Amber | Their names, or `1 needs attention`, after down and unknown. |
+| No monitors were discovered | Amber | `No monitors found`: the source's integration may not be set up. Never shown as all-clear. |
+| Home Assistant is unreachable | Gray | `Home Assistant unreachable`. |
 
-Tap the card for the details: monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state, and its response time, uptime and certificate countdown when the provider supplies them. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
+The card shows each provider's state as reported; it does not judge how fresh a reading is. Under **Down / unknown / attention**, keep **Colored icon only** (the default, like the native tiles) or choose **Entire card colored**.
+
+Tap the card for the details: the counts (such as `106/116 up · 9 unknown · 1 attention`), then monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state, and its response time, uptime and certificate countdown when the provider supplies them. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
 
 ## Sources
 
@@ -43,12 +45,11 @@ The source is a plugin setting, so every Uptime card on a kiosk shows the same s
 
 | Size | Shows |
 | --- | --- |
-| 1–2 columns | The status icon, plus the number of problems at 2 columns. |
-| 1 row | The icon and a short verdict (`All up`, `2 down`) up to 6 columns, or the affected names when wider. |
-| 2 rows, 7–12 columns | Title, affected names and the counts line. |
-| 3+ rows, up to 6 columns | A vertical tile: icon, title, names when something is wrong, and counts. |
+| 1–2 columns | The icon only. |
+| Up to 6 columns | Icon, name and a one-line status. With 3 or more rows, the tile stacks vertically, centered. |
+| 7–12 columns | Icon, name and a status that lists affected monitors, two lines at 2 rows. |
 
-On Kiosk Satellite 2026.12.11 or newer, the card shows as many names as fit followed by a count, such as **NAS, Router +2**.
+On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit followed by a count, such as **NAS, Router +2**.
 
 ## Privacy
 

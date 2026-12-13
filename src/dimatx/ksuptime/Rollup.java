@@ -203,7 +203,7 @@ final class Rollup {
         if (monitor.certDays != null) {
             parts.add(monitor.certDays < 0 ? "cert expired" : Math.round(monitor.certDays) + "d cert");
         }
-        row.put("detail", String.join(" · ", parts));
+        row.put("detail", String.join(" \u00b7 ", parts));
         return row;
     }
 
@@ -221,10 +221,10 @@ final class Rollup {
         if (total == 0) return "";
         StringBuilder text = new StringBuilder();
         text.append(up).append('/').append(total).append(" up");
-        if (down > 0) text.append(" · ").append(down).append(" down");
-        if (unknown > 0) text.append(" · ").append(unknown).append(" unknown");
-        if (attention > 0) text.append(" · ").append(attention).append(" attention");
-        if (paused > 0) text.append(" · ").append(paused).append(" paused");
+        if (down > 0) text.append(" \u00b7 ").append(down).append(" down");
+        if (unknown > 0) text.append(" \u00b7 ").append(unknown).append(" unknown");
+        if (attention > 0) text.append(" \u00b7 ").append(attention).append(" attention");
+        if (paused > 0) text.append(" \u00b7 ").append(paused).append(" paused");
         return text.toString();
     }
 

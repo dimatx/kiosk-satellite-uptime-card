@@ -15,6 +15,7 @@ const helpers = {
   clamp: (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
   floor: Math.floor,
   max: Math.max,
+  alpha: (c, v) => `alpha(${c},${v})`,
 };
 
 // The template expressions are a subset of JavaScript expressions, so evaluate them as such.
@@ -38,77 +39,78 @@ function card(uptime, { columns = 12, rows = 2, alert_background } = {}) {
   return lets(summary, { ...helpers, data: { uptime }, config, size, skin });
 }
 
-const up = { state: "up", stale: false, down: 0, unknown: 0, attention: 0, paused: 2, counts_text: "90/92 up · 2 paused" };
-const down = { state: "down", stale: false, down: 2, unknown: 1, attention: 0, paused: 0,
+const up = { state: "up", stale: false, total: 92, down: 0, unknown: 0, attention: 0, paused: 2, counts_text: "90/92 up · 2 paused" };
+const down = { state: "down", stale: false, total: 10, down: 2, unknown: 1, attention: 0, paused: 0,
   counts_text: "7/10 up · 2 down · 1 unknown", down_names: ["NAS", "Router"], unknown_names: ["Printer"] };
 
-test("healthy card is neutral with a green check and no repeated paused count", () => {
+test("reads like a native tile: name first, short status second, heart-pulse icon", () => {
   const c = card(up);
-  assert.equal(c.on_fill, false);
-  assert.equal(c.disc_fill, "#174C35");
-  assert.equal(c.icon_name, "mdi:check");
-  assert.equal(c.status_text, "All up");
-  assert.equal(c.show_counts, true);
-  assert.equal(c.label_color, "muted");
+  assert.equal(c.title_text, "Uptime");
+  assert.equal(c.status_text, "90/90 up · 2 paused");
+  const row = summary.child.children[0].children;
+  assert.equal(evaluate(row[1].children[0].text, c), "Uptime");
+  assert.equal(row[1].children[0].weight, "semibold");
+  assert.equal(row[0].child.icon, "mdi:heart-pulse");
+  assert.equal(summary.child.children[1].children[0].child.icon, "mdi:heart-pulse");
 });
 
-test("paused count moves into the status when the counts line is hidden", () => {
-  assert.equal(card(up, { columns: 12, rows: 1 }).status_text, "All up · 2 paused");
+test("healthy uses the native tiles' green in a tinted disc, no card fill", () => {
+  const c = card(up);
+  assert.equal(c.icon_color, "#4caf50");
+  assert.equal(c.disc_fill, "alpha(#4caf50,0.18)");
+  assert.equal(evaluate(summary.fill, c), null);
+  assert.equal(card(up, { columns: 4, rows: 3 }).status_text, "90/90 up");
 });
 
-test("down fills the card red and lists the down monitors", () => {
+test("down is red on the icon by default and lists names when wide", () => {
   const c = card(down);
-  assert.equal(c.on_fill, true);
-  assert.equal(evaluate(summary.fill, c), "#842029");
+  assert.equal(c.icon_color, "#ef5350");
+  assert.equal(evaluate(summary.fill, c), null);
   assert.deepEqual(c.names, ["NAS", "Router"]);
   assert.equal(c.status_text, "NAS, Router");
-  assert.equal(c.label_color, "#FFFFFF");
+  assert.equal(card(down, { columns: 6, rows: 2 }).status_text, "2 down");
 });
 
-test("icon-only alert keeps the card neutral and colors the disc", () => {
-  const c = card(down, { alert_background: "icon" });
-  assert.equal(c.on_fill, false);
-  assert.equal(c.disc_fill, "#842029");
+test("the full-card option fills the card and whitens the content", () => {
+  const c = card(down, { alert_background: "full" });
+  assert.equal(evaluate(summary.fill, c), "#842029");
   assert.equal(c.icon_color, "#FFFFFF");
-  assert.equal(c.text_color, "text");
+  assert.equal(c.primary_color, "#FFFFFF");
 });
 
-test("no monitors is an amber setup problem, never all-clear", () => {
-  const c = card({ state: "empty", stale: false, counts_text: "" });
-  assert.equal(c.on_fill, true);
-  assert.equal(evaluate(summary.fill, c), "#624410");
+test("no monitors is amber, never all-clear", () => {
+  const c = card({ state: "empty", stale: false, total: 0 });
+  assert.equal(c.icon_color, "#ffb300");
   assert.equal(c.status_text, "No monitors found");
 });
 
-test("unreachable is neutral, keeps counts and says so", () => {
+test("unreachable is gray and says so", () => {
   const c = card({ ...down, stale: true });
-  assert.equal(c.on_fill, false);
-  assert.equal(c.icon_name, "mdi:cloud-off-outline");
+  assert.equal(c.icon_color, "#9e9e9e");
   assert.deepEqual(c.names, []);
   assert.equal(c.status_text, "Home Assistant unreachable");
-  assert.equal(c.show_counts, true);
-  assert.equal(card({ ...down, stale: true }, { columns: 6, rows: 1 }).status_text, "HA unreachable");
+  assert.equal(card({ ...down, stale: true }, { columns: 4, rows: 3 }).status_text, "Unreachable");
 });
 
-test("compact one-row card shows a short verdict", () => {
-  assert.equal(card(down, { columns: 6, rows: 1 }).status_text, "2 down");
-  assert.equal(card({ ...down, state: "attention", down: 0, unknown: 0, attention: 3 }, { columns: 6, rows: 1 }).status_text,
-    "3 need attention");
+test("attention verdicts", () => {
+  const one = { ...down, state: "attention", down: 0, unknown: 0, attention: 1 };
+  assert.equal(card(one, { columns: 6, rows: 1 }).status_text, "1 needs attention");
+  assert.equal(card({ ...one, attention: 3 }, { columns: 6, rows: 1 }).status_text, "3 need attention");
 });
 
-test("the counts line takes room from the names instead of overflowing", () => {
-  const withCounts = card(down, { columns: 12, rows: 2 });
-  const without = card({ ...down, counts_text: "" }, { columns: 12, rows: 2 });
-  assert.ok(withCounts.status_lines < without.status_lines, `${withCounts.status_lines} < ${without.status_lines}`);
-  const lineHeight = size.name * 1.15;
-  const used = 20 + size.state * 1.1 + 4 + withCounts.status_lines * lineHeight + 4 + size.state * 1.1;
+test("status lines: one on narrow tiles, up to two on wide ones that fit", () => {
+  assert.equal(card(down, { columns: 6, rows: 2 }).status_lines, 1);
+  assert.equal(card(down, { columns: 12, rows: 1 }).status_lines, 1);
+  const c = card(down, { columns: 12, rows: 2 });
+  assert.equal(c.status_lines, 2);
+  const used = 20 + size.name * 1.15 + 2 + c.status_lines * size.state * 1.2;
   assert.ok(used <= 2 * size.row + size.gap, `${used} fits ${2 * size.row + size.gap}`);
 });
 
 test("layouts by size", () => {
   assert.equal(card(up, { columns: 4, rows: 3 }).vertical, true);
   assert.equal(card(up, { columns: 2, rows: 2 }).tiny, true);
-  assert.equal(card(up, { columns: 6, rows: 2 }).show_counts, false);
+  assert.equal(card(up, { columns: 2, rows: 3 }).vertical, false);
 });
 
 test("popup rows group by status and show a live duration", () => {

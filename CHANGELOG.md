@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- The card now follows the native tile pattern it sits beside: a heart-pulse icon in a tinted disc colored by state (green, red, amber or gray, the same colors as the native tiles), the card's name as the main line and a short status such as `92/92 up` or `9 unknown` underneath. The counts line is gone from the card; the full counts are at the top of the popup.
+- **Colored icon only** is now the default for down, unknown and attention, as on the native tiles. Cards that already store **Entire card colored** keep it.
+- Popup rows use the same tinted-disc icons, and the space above the counts is tighter.
+- The status counts active monitors (`90/90 up · 2 paused`), so paused monitors no longer read as down.
+- README screenshot.
+
 ## 0.2.0
 
 Reliability:

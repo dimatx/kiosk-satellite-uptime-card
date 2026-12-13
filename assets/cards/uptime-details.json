@@ -40,9 +40,16 @@
           ]
         }
       },
-      {"type": "text", "text": "Loading monitors…", "visible": "=state == 'connecting' && !stale", "size": "=size.state", "color": "=skin.muted"},
-      {"type": "text", "text": "No monitors found. Check that the status source's integration is set up in Home Assistant, or pick another source in the plugin settings.", "visible": "=state == 'empty' && !stale", "size": "=size.state", "color": "=skin.muted"},
-      {"type": "text", "text": "=counts_text", "visible": "=total > 0 && counts_text != ''", "size": "=size.state", "color": "=skin.muted"},
+      {
+        "type": "text",
+        "let": {
+          "header": "=state == 'connecting' && !stale ? 'Loading monitors…' : state == 'empty' && !stale ? 'No monitors found. Check that the integration for the status source is set up in Home Assistant, or pick another source in the plugin settings.' : total > 0 ? counts_text : ''"
+        },
+        "text": "=header",
+        "visible": "=header != ''",
+        "size": "=size.state",
+        "color": "=skin.muted"
+      },
       {
         "type": "box",
         "visible": "=state == 'up'",
@@ -59,8 +66,8 @@
               "width": 36,
               "height": 36,
               "radius": 999,
-              "fill": "#174C35",
-              "child": {"type": "icon", "icon": "mdi:check", "size": 22, "color": "#A5E9C2"}
+              "fill": "=alpha('#4caf50', 0.18)",
+              "child": {"type": "icon", "icon": "mdi:heart-pulse", "size": 22, "color": "#4caf50"}
             },
             {"type": "text", "text": "All monitors up", "flex": 1, "size": "=size.name", "weight": "semibold", "color": "=skin.text"}
           ]
@@ -107,8 +114,8 @@
                     "width": 36,
                     "height": 36,
                     "radius": 999,
-                    "fill": "=issue.status == 'down' ? '#842029' : '#624410'",
-                    "child": {"type": "icon", "icon": "=issue.status == 'down' ? 'mdi:alert-circle-outline' : issue.status == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:clock-alert-outline'", "size": 22, "color": "#FFFFFF"}
+                    "fill": "=alpha(issue.status == 'down' ? '#ef5350' : '#ffb300', 0.18)",
+                    "child": {"type": "icon", "icon": "=issue.status == 'down' ? 'mdi:alert-circle-outline' : issue.status == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:clock-alert-outline'", "size": 22, "color": "=issue.status == 'down' ? '#ef5350' : '#ffb300'"}
                   },
                   {
                     "type": "column",
@@ -154,7 +161,8 @@
                 "width": 36,
                 "height": 36,
                 "radius": 999,
-                "child": {"type": "icon", "icon": "mdi:pause-circle-outline", "size": 24, "color": "=skin.muted"}
+                "fill": "=alpha('#9e9e9e', 0.18)",
+                "child": {"type": "icon", "icon": "mdi:pause", "size": 22, "color": "#9e9e9e"}
               },
               {
                 "type": "column",

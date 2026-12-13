@@ -24,8 +24,8 @@ class TemplatesTest(unittest.TestCase):
 
         lets = summary["let"]
         for key in ("state", "stale", "down", "unknown", "attention", "paused", "names",
-                    "counts_text", "healthy", "problem", "on_fill", "disc_fill", "icon_name",
-                    "status_text", "status_lines", "compact", "vertical"):
+                    "healthy", "problem", "color", "on_fill", "disc_fill", "title_text",
+                    "status_text", "status_lines", "vertical", "wide"):
             self.assertIn(key, lets)
 
         popup_text = json.dumps(popup)
