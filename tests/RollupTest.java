@@ -132,6 +132,7 @@ public final class RollupTest {
         check("legacy kuma", "uptime_kuma", Providers.sourceKey("uptime_kuma"));
         check("legacy checkmate", "checkmate", Providers.sourceKey("checkmate"));
         check("manual", "manual", Providers.sourceKey("Manual"));
+        check("chosen entities", "manual", Providers.sourceKey("Chosen entities"));
         check("auto template", Providers.AUTO, Providers.templateFor("auto", Arrays.asList()));
     }
 

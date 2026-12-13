@@ -4,23 +4,31 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
-  "description": "A read-only uptime summary card for Kiosk Satellite native dashboards. It finds your monitors in Home Assistant on its own (Checkmate or Uptime Kuma, or entities you pick) and shows the overall status at a glance, with the monitors that need attention in its popup.",
+  "description": "Uptime at a glance for your Checkmate or Uptime Kuma monitors in Home Assistant.",
   "author": "dimatx",
   "license": "MIT",
-  "capabilities": ["dashboard.card", "ha", "host.read"],
+  "capabilities": [
+    "dashboard.card",
+    "ha",
+    "host.read"
+  ],
   "settings": [
     {
-      "key": "source",
+      "key": "monitors",
       "type": "select",
-      "title": "Status source",
-      "default": "auto",
-      "options": ["auto", "checkmate", "uptime_kuma", "manual"],
-      "group": "Home Assistant",
-      "description": "Where monitors come from. Auto uses Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. Pick one to choose when you run both. Manual uses the entities you list below."
+      "title": "Monitors",
+      "default": "Automatic",
+      "options": [
+        "Automatic",
+        "Checkmate",
+        "Uptime Kuma",
+        "Chosen entities"
+      ],
+      "description": "Automatic uses Checkmate if it's set up, otherwise Uptime Kuma."
     },
     {
       "key": "manualEntities",
@@ -28,13 +36,22 @@
       "title": "Entities",
       "addTitle": "Add entity",
       "maxItems": 32,
-      "visibleWhen": {"key": "source", "equals": "manual"},
-      "group": "Home Assistant",
-      "description": "Entities to watch when the source is Manual. Binary sensors read on as up and off as down; sensors use their reading (up, down, online, offline and similar).",
-      "row": {"title": "entity"},
+      "visibleWhen": {
+        "key": "monitors",
+        "equals": "Chosen entities"
+      },
+      "description": "Each counts as up when it reads on, up, online or connected.",
+      "row": {
+        "title": "entity"
+      },
       "default": [],
       "fields": [
-        {"key": "entity", "type": "entity", "title": "Entity", "required": true}
+        {
+          "key": "entity",
+          "type": "entity",
+          "title": "Entity",
+          "required": true
+        }
       ]
     }
   ],
@@ -43,12 +60,19 @@
       {
         "key": "uptime",
         "name": "Uptime",
-        "description": "Shows whether every discovered monitor is up, and which ones need attention.",
+        "description": "Whether every monitor is up, and which ones are not.",
         "icon": "mdi:heart-pulse",
         "group": "information",
         "template": "cards/uptime.json",
-        "size": {"columns": 12, "rows": 2},
-        "popup": {"template": "cards/uptime-details.json", "name": "Details", "icon": "mdi:heart-pulse"},
+        "size": {
+          "columns": 12,
+          "rows": 2
+        },
+        "popup": {
+          "template": "cards/uptime-details.json",
+          "name": "Details",
+          "icon": "mdi:heart-pulse"
+        },
         "settings": [
           {
             "key": "title",
@@ -62,8 +86,14 @@
             "name": "All up",
             "default": "icon",
             "options": [
-              {"value": "icon", "label": "Green icon only"},
-              {"value": "full", "label": "Entire card green"}
+              {
+                "value": "icon",
+                "label": "Green icon only"
+              },
+              {
+                "value": "full",
+                "label": "Entire card green"
+              }
             ]
           },
           {
@@ -72,8 +102,14 @@
             "name": "Down / unknown / attention",
             "default": "icon",
             "options": [
-              {"value": "icon", "label": "Colored icon only"},
-              {"value": "full", "label": "Entire card colored"}
+              {
+                "value": "icon",
+                "label": "Colored icon only"
+              },
+              {
+                "value": "full",
+                "label": "Entire card colored"
+              }
             ]
           },
           {

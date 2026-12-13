@@ -32,15 +32,15 @@ Tap the card for the details: the provider and counts (such as `Uptime Kuma · 1
 
 ## Sources
 
-The plugin's **Status source** setting is **Auto** by default: it uses Checkmate when Checkmate is set up in Home Assistant, otherwise Uptime Kuma. If you run both, pick the one to show. The popup names the provider in use.
+The plugin's **Monitors** setting is **Automatic** by default: Checkmate if it's set up in Home Assistant, otherwise Uptime Kuma. If you run both, pick one. **Chosen entities** watches entities you list instead. The popup names the provider in use.
 
 | Source | How monitors are found |
 | --- | --- |
 | Checkmate | Every monitor of the Checkmate integration, by its status sensor. |
 | Uptime Kuma | Every monitor of the core Uptime Kuma integration, by its status sensor, with the certificate expiry of a monitor that is not up. |
-| Manual | Up to 32 entities you list. Readings `on`, `up`, `online`, `ok`, `connected` and `home` count as up, so a connectivity binary sensor works as expected; anything else is reported as down or unknown. |
+| Chosen entities | Up to 32 entities you list. Readings `on`, `up`, `online`, `ok`, `connected` and `home` count as up, so a connectivity binary sensor works as expected; anything else is reported as down or unknown. |
 
-The source is a plugin setting, so every Uptime card on a kiosk uses the same one; each card keeps its own title and appearance. New monitors appear at their next state change or within 15 minutes. Status sensors are found by their `_status` entity ID suffix: one renamed to another ID is not found, and one you hide in Home Assistant is left out.
+**Monitors** is a plugin setting, so every Uptime card on a kiosk uses the same source; each card keeps its own title and appearance. New monitors appear at their next state change or within 15 minutes. Status sensors are found by their `_status` entity ID suffix: one renamed to another ID is not found, and one you hide in Home Assistant is left out.
 
 ## Lightweight by design
 

@@ -32,13 +32,13 @@ class PackageTest(unittest.TestCase):
         manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["capabilities"], ["dashboard.card", "ha", "host.read"])
         settings = {s["key"]: s for s in manifest["settings"]}
-        self.assertEqual(settings["source"]["default"], "auto")
-        self.assertEqual(settings["source"]["options"], ["auto", "checkmate", "uptime_kuma", "manual"])
-        # Kiosk Satellite refuses an update whose options no longer include a stored value.
-        for released in ("checkmate", "uptime_kuma", "manual"):
-            self.assertIn(released, settings["source"]["options"])
+        self.assertEqual(list(settings), ["monitors", "manualEntities"])
+        self.assertEqual(settings["monitors"]["default"], "Automatic")
+        self.assertEqual(settings["monitors"]["options"], ["Automatic", "Checkmate", "Uptime Kuma", "Chosen entities"])
         self.assertEqual(settings["manualEntities"]["type"], "list")
-        self.assertEqual(settings["manualEntities"]["visibleWhen"], {"key": "source", "equals": "manual"})
+        self.assertEqual(settings["manualEntities"]["visibleWhen"], {"key": "monitors", "equals": "Chosen entities"})
+        for setting in manifest["settings"]:
+            self.assertNotIn("group", setting)
 
         cards = {card["key"]: card for card in manifest["dashboard"]["cards"]}
         self.assertEqual(list(cards), ["uptime"])

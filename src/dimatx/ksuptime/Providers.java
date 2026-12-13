@@ -98,14 +98,15 @@ final class Providers {
             + "{{ dict(provider='manual', total=ids | count, issues=ns.issues) | to_json }}";
     }
 
-    /** The source key for a setting value: the displayed names, or the keys of releases before 0.4.0. */
+    /** The source key for the Monitors setting value; also reads the keys of the old source setting. */
     static String sourceKey(Object value) {
         String text = value instanceof String ? ((String) value).trim().toLowerCase(java.util.Locale.US) : "";
         switch (text) {
             case "checkmate": return "checkmate";
             case "uptime kuma":
             case "uptime_kuma": return "uptime_kuma";
-            case "manual": return "manual";
+            case "manual":
+            case "chosen entities": return "manual";
             default: return "auto";
         }
     }

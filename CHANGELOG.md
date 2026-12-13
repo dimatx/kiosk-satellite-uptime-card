@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Clearer plugin settings: **Status source** is now **Monitors**, with readable choices (**Automatic**, **Checkmate**, **Uptime Kuma**, **Chosen entities**), shorter descriptions and no **Home Assistant** heading. Plugin and card descriptions are tighter.
+- The setting has a new key, so a source picked in an earlier release goes back to **Automatic** once; pick it again if you had chosen Uptime Kuma or entities. Your entity list is kept.
+
 ## 0.5.0
 
 - New **All up** card setting, as on the Door card: **Green icon only** (the default) or **Entire card green**, using the Door card's greens. The existing **Down / unknown / attention** setting works as before.

@@ -154,7 +154,7 @@ public final class UptimePlugin implements KioskPlugin {
 
     private void applySettings(Map<String, Object> settings) {
         if (settings == null) return;
-        source = Providers.sourceKey(settings.get("source"));
+        source = Providers.sourceKey(settings.containsKey("monitors") ? settings.get("monitors") : settings.get("source"));
         List<String> ids = new ArrayList<>();
         Object entities = settings.get("manualEntities");
         if (entities instanceof List) {
