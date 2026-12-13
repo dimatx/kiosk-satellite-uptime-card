@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- Center the icon at 1-2 columns (the hidden text column no longer claims flex space).
+
 ## 0.1.9
 
 - Vertical layout now reads icon, title, counts — like the native tiles beside it. The status line only appears when there is something to announce (down, unknown, attention, unreachable); when everything is up the counts line says it alone.

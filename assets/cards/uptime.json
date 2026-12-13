@@ -56,7 +56,7 @@
             "align": "start",
             "justify": "center",
             "gap": "=config.grid_options.rows == 1 ? 0 : 4",
-            "flex": 1,
+            "flex": "=(config.grid_options.columns ?? 12) > 2 ? 1 : 0",
             "children": [
               {"type": "text", "text": "=title_text", "visible": "=config.grid_options.rows != 1", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : healthy ? skin.muted : skin.text"},
               {
