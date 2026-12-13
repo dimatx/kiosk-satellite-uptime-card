@@ -61,7 +61,7 @@ On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit fol
 
 ## Privacy
 
-The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription lets Home Assistant find the monitors. The plugin also reads whether its cards are on screen (the `host.read` permission). It handles no credentials, sends no data to third parties and never changes anything in Home Assistant.
+The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription lets Home Assistant find the monitors. The plugin also reads whether the kiosk's dashboards hold an Uptime card (the `host.read` permission). It handles no credentials, sends no data to third parties and never changes anything in Home Assistant.
 
 ## Building and releasing
 

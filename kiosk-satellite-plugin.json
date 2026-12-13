@@ -4,7 +4,7 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
@@ -40,7 +40,7 @@
         "key": "monitors",
         "equals": "Chosen entities"
       },
-      "description": "Each counts as up when it reads on, up, online or connected.",
+      "description": "Each counts as up when it reads on, up, online, ok, connected or home.",
       "row": {
         "title": "entity"
       },

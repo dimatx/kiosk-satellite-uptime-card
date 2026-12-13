@@ -142,8 +142,8 @@ final class Rollup {
         return new JSONObject(new TreeMap<>(data)).toString();
     }
 
-    // The published map carries only what the templates read (16 entries); derivable counts
-    // such as "up" stay out.
+    // The published map carries only what the templates read; derivable counts such as "up"
+    // stay out. (Card data allows 16 published keys per plugin and 256 entries in each map.)
     private static Map<String, Object> base(String state, boolean stale) {
         Map<String, Object> data = new HashMap<>();
         data.put("state", state);
