@@ -140,3 +140,20 @@ push subscriptions.
 source with non-ASCII literals (such as `·`) compiles without warning into mojibake (`Â·`), while
 the same source builds correctly on Linux CI. Pass `-encoding UTF-8` to both `javac` calls. This
 plugin keeps its Java sources ASCII (`\u00b7`) as a workaround.
+
+## 10. The native more-info dialog shows no history (2026-12-13)
+
+**Feature request.** Tapping an entity on a native dashboard opens Kiosk Satellite's more-info
+dialog (`more_info.dart`), which shows the state and controls but, unlike Home Assistant's own
+dialog, no history. For this card that means a monitor that is down cannot show when it went
+down, how often it flapped or how much of the day it was up. Native history exists only in the
+Mini graph card, which draws numeric sensors as lines, and template expressions cannot read
+history at all (see gap 1).
+
+Requested: a history section in the native more-info dialog, a numeric graph or, for text states
+such as `up`/`down` or `on`/`off`, a state timeline as Home Assistant draws it, fetched only while
+the dialog is open. Every card that opens more-info would benefit without code of its own.
+
+This plugin deliberately does not work around it (for example by fetching one monitor's history
+when its popup row is tapped and drawing a status bar in the template), to avoid duplicating what
+belongs in core.
