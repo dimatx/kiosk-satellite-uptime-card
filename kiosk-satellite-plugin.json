@@ -4,7 +4,7 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
@@ -17,10 +17,10 @@
       "key": "source",
       "type": "select",
       "title": "Status source",
-      "default": "Automatic",
-      "options": ["Automatic", "Checkmate", "Uptime Kuma", "Manual"],
+      "default": "auto",
+      "options": ["auto", "checkmate", "uptime_kuma", "manual"],
       "group": "Home Assistant",
-      "description": "Where monitors come from. Automatic uses Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. Pick one to choose when you run both. Manual uses the entities you list below."
+      "description": "Where monitors come from. Auto uses Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. Pick one to choose when you run both. Manual uses the entities you list below."
     },
     {
       "key": "manualEntities",
@@ -28,7 +28,7 @@
       "title": "Entities",
       "addTitle": "Add entity",
       "maxItems": 32,
-      "visibleWhen": {"key": "source", "equals": "Manual"},
+      "visibleWhen": {"key": "source", "equals": "manual"},
       "group": "Home Assistant",
       "description": "Entities to watch when the source is Manual. Binary sensors read on as up and off as down; sensors use their reading (up, down, online, offline and similar).",
       "row": {"title": "entity"},

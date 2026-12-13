@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Fix updating from earlier releases: 0.4.0 renamed the status source options, and Kiosk Satellite refuses an update whose options no longer include the stored value. The options are `auto` (new, the default), `checkmate`, `uptime_kuma` and `manual` again, so the update installs and keeps your choice. Fresh 0.4.0 installs are unaffected.
+
 ## 0.4.0
 
-- **Automatic status source**, the new default: Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. People who run both pick one in the plugin settings. The settings now read **Automatic**, **Checkmate**, **Uptime Kuma** and **Manual**; a source chosen in an earlier release is kept.
+- **Automatic status source**, the new default: Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. People who run both pick one in the plugin settings.
 - The popup names the provider in use, such as `Checkmate · 92/92 up`.
 - **Lighter on Home Assistant and the kiosk**: the subscription runs only while an Uptime card is on screen, ending a minute after the last one leaves (another view, the screensaver) and starting again when one shows. This needs the read-only `host.read` permission, so Kiosk Satellite asks you to trust the update.
 - The discovery templates read only status sensors (plus the certificate expiry of an Uptime Kuma monitor that is not up). Response time and uptime sensors change on every poll and made Home Assistant re-render and the kiosk redraw several times a minute; the popup no longer shows them.

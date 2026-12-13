@@ -32,7 +32,7 @@ Tap the card for the details: the provider and counts (such as `Uptime Kuma · 1
 
 ## Sources
 
-The plugin's **Status source** setting is **Automatic** by default: it uses Checkmate when Checkmate is set up in Home Assistant, otherwise Uptime Kuma. If you run both, pick the one to show. The popup names the provider in use.
+The plugin's **Status source** setting is **Auto** by default: it uses Checkmate when Checkmate is set up in Home Assistant, otherwise Uptime Kuma. If you run both, pick the one to show. The popup names the provider in use.
 
 | Source | How monitors are found |
 | --- | --- |
