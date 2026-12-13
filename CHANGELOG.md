@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- The card is current the moment the screen wakes. Since 0.4.0 the plugin ended its Home Assistant subscription a minute after no Uptime card was on screen, which on a wall panel meant every wake from the screensaver showed old data for several seconds while it reconnected. It now pauses only while none of the kiosk's dashboards holds an Uptime card (a plugin enabled fleet-wide), and stays subscribed while the card is merely out of sight; an idle subscription costs almost nothing.
+- README screenshot shows the up, down and unknown states.
+
 ## 0.6.2
 
 - Fix a wrong count (such as `28/29 up`) that could stay on the card after Checkmate reloads, which it does when a monitor is added: every status sensor flickers at once, Home Assistant renders for each change, and Kiosk Satellite drops the newest events of such a burst, including the final, complete one. Renders are now coalesced (only the latest after a one-second quiet period is published), and dropped events renew the subscription for a fresh render.

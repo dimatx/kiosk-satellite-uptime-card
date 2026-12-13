@@ -1,7 +1,7 @@
 # Uptime card for Kiosk Satellite
 
 <p align="center">
-  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards in horizontal and vertical sizes: all monitors up in green, and 9 unknown in amber, with one card using the full-card color option.">
+  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards in horizontal and vertical sizes: all monitors up in green, one down in red, and nine unknown in amber, each with one card using the entire-card color option.">
 </p>
 
 A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every monitored service is up without opening another dashboard. The card discovers its monitors from Home Assistant on its own: there is no entity list to maintain for the Checkmate and Uptime Kuma sources.
@@ -44,7 +44,7 @@ The plugin's **Monitors** setting is **Automatic** by default: Checkmate if it's
 
 ## Lightweight by design
 
-- **One subscription, only while it is needed.** Home Assistant works out the rollup itself and sends it only when a monitor's status changes. The plugin keeps that subscription only while an Uptime card is on screen; a minute after the last one leaves (another view, the screensaver), it ends, and it starts again as soon as a card shows. A kiosk that does not show the card costs Home Assistant nothing.
+- **One subscription, only where it is needed.** Home Assistant works out the rollup itself and sends it only when a monitor's status changes. The plugin keeps that subscription only while one of the kiosk's dashboards holds an Uptime card, so a kiosk with the plugin on but no card costs Home Assistant nothing. It stays on while the card is out of sight, such as under the screensaver: idle, it costs almost nothing, and the card is current the moment the screen wakes.
 - **Status sensors only.** Response time and uptime sensors change on every poll, so the card does not read them: a busy monitor never makes the kiosk redraw.
 - **Bursts settle first.** When many monitors change at once, such as when Checkmate reloads, the card waits for a one-second quiet period and shows only the final result.
 - **Small, unchanged data is not resent.** Only monitors that are not up are sent, at most 50 rows, and the card redraws only when what it shows changes. Durations in the popup tick once a minute on the kiosk.

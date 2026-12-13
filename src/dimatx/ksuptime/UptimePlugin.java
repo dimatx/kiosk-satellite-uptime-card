@@ -29,10 +29,12 @@ import me.jxl.kiosk.plugins.PluginHost;
  * When Kiosk Satellite drops events because of such a burst, the subscription is renewed so that
  * Home Assistant sends a fresh, complete render.
  *
- * <p>The subscription only runs while an Uptime card is on screen: a minute after the last one
- * leaves the screen (another view, the screensaver, the app in the background) it ends, and it
- * starts again as soon as one shows. A kiosk that never shows the card costs Home Assistant
- * nothing beyond that first minute.
+ * <p>The subscription only runs while one of this kiosk's dashboards holds an Uptime card: a
+ * minute after the last one is removed it ends, and it starts again when one is added. A kiosk
+ * with the plugin on but no card (a fleet-wide plugin) costs Home Assistant nothing. It is not
+ * paused merely while the card is out of sight: an idle subscription costs almost nothing (Home
+ * Assistant renders only when a monitor's status changes), while renewing it on every wake from
+ * the screensaver would show stale data for several seconds, just when people look.
  */
 public final class UptimePlugin implements KioskPlugin {
     private static final String SUBSCRIPTION_KEY = "uptime";
@@ -58,7 +60,7 @@ public final class UptimePlugin implements KioskPlugin {
     private boolean retryPending;
     private Map<String, Object> lastData;
     private String lastSignature;
-    /** Whether a card is (or was a moment ago) on screen, so the subscription should run. */
+    /** Whether a card is (or was a moment ago) placed on this kiosk, so the subscription should run. */
     private boolean wanted = true;
     private int pauseToken;
     private Object pendingEvent;
@@ -101,7 +103,7 @@ public final class UptimePlugin implements KioskPlugin {
     @Override public void onEvent(String event, Map<String, Object> payload) {
         if (payload == null) return;
         if (("ks." + CARDS_EVENT).equals(event)) {
-            run(() -> follow(payload.get("shown")));
+            run(() -> follow(payload.get("placed")));
         } else if (("ks.ha.subscription." + SUBSCRIPTION_KEY).equals(event)) {
             run(() -> handle(payload));
         }
@@ -203,28 +205,28 @@ public final class UptimePlugin implements KioskPlugin {
     }
 
     /**
-     * Follows how many Uptime cards are on screen. Kiosk Satellite releases or hosts that cannot
-     * say keep the subscription running, as before.
+     * Follows how many Uptime cards this kiosk's dashboards hold. Hosts that cannot say keep the
+     * subscription running.
      */
     private void followCards() {
         try {
             host.subscribe(CARDS_EVENT);
             host.executeCommand("getCardState", new HashMap<>(), (ok, data, error) -> {
-                if (ok && data instanceof Map) run(() -> follow(((Map<?, ?>) data).get("shown")));
+                if (ok && data instanceof Map) run(() -> follow(((Map<?, ?>) data).get("placed")));
             });
         } catch (Throwable unsupported) {
             host.log("Uptime: card visibility is unavailable; staying subscribed");
         }
     }
 
-    private void follow(Object shownValue) {
-        if (!(shownValue instanceof Number)) return;
-        if (((Number) shownValue).intValue() > 0) {
+    private void follow(Object placedValue) {
+        if (!(placedValue instanceof Number)) return;
+        if (((Number) placedValue).intValue() > 0) {
             pauseToken++;
             if (!wanted) {
                 wanted = true;
                 failures = 0;
-                host.log("Uptime: a card is on screen; resuming");
+                host.log("Uptime: an Uptime card was added; resuming");
                 restart();
             }
         } else if (wanted) {
@@ -236,7 +238,7 @@ public final class UptimePlugin implements KioskPlugin {
                 activeTemplate = null;
                 pendingEvent = null;
                 host.haUnsubscribe(SUBSCRIPTION_KEY);
-                host.status("Uptime: paused while no Uptime card is on screen", false);
+                host.status("Uptime: paused while no dashboard on this kiosk has an Uptime card", false);
             }), PAUSE_AFTER_SECONDS, TimeUnit.SECONDS);
         }
     }
