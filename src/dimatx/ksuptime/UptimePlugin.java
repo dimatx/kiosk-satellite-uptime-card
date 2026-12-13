@@ -23,6 +23,12 @@ import me.jxl.kiosk.plugins.PluginHost;
  * with backoff for as long as the plugin runs; discovery is refreshed every 15 minutes so monitors
  * added to the integration appear without a restart.
  *
+ * <p>Renders are coalesced: an integration reload (Checkmate reloads when a monitor is added)
+ * makes every status sensor flicker, and Home Assistant renders for each change. Only the latest
+ * render after a one-second quiet period is published, so partial counts never reach the card.
+ * When Kiosk Satellite drops events because of such a burst, the subscription is renewed so that
+ * Home Assistant sends a fresh, complete render.
+ *
  * <p>The subscription only runs while an Uptime card is on screen: a minute after the last one
  * leaves the screen (another view, the screensaver, the app in the background) it ends, and it
  * starts again as soon as one shows. A kiosk that never shows the card costs Home Assistant
@@ -34,6 +40,8 @@ public final class UptimePlugin implements KioskPlugin {
     private static final long REDISCOVERY_MINUTES = 15;
     private static final long[] RETRY_SECONDS = {5, 15, 30, 60, 120, 300};
     private static final long PAUSE_AFTER_SECONDS = 60;
+    /** Renders arriving within this quiet period are coalesced; only the latest is published. */
+    private static final long SETTLE_MILLIS = 1000;
     private static final String CARDS_EVENT = "dashboard.cards";
     private static final int MAX_MANUAL_ENTITIES = 32;
     private static final Pattern ENTITY_ID = Pattern.compile("^[a-z0-9_]+\\.[a-z0-9_]+$");
@@ -53,6 +61,9 @@ public final class UptimePlugin implements KioskPlugin {
     /** Whether a card is (or was a moment ago) on screen, so the subscription should run. */
     private boolean wanted = true;
     private int pauseToken;
+    private Object pendingEvent;
+    private boolean settleScheduled;
+    private boolean resyncScheduled;
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
@@ -104,24 +115,18 @@ public final class UptimePlugin implements KioskPlugin {
     private void handle(Map<String, Object> payload) throws Exception {
         String type = String.valueOf(payload.get("type"));
         switch (type) {
-            case "event": {
-                Object event = payload.get("event");
-                String error = TemplateEvents.error(event);
-                if (error != null) {
-                    host.status("Uptime: template error: " + error, true);
-                    return;
+            case "event":
+                pendingEvent = payload.get("event");
+                if (!settleScheduled) {
+                    settleScheduled = true;
+                    worker.schedule(() -> guarded(() -> {
+                        settleScheduled = false;
+                        Object event = pendingEvent;
+                        pendingEvent = null;
+                        if (event != null) render(event);
+                    }), SETTLE_MILLIS, TimeUnit.MILLISECONDS);
                 }
-                String result = TemplateEvents.result(event);
-                if (result == null) {
-                    host.log("Uptime: template event without a result");
-                    return;
-                }
-                Map<String, Object> data = Rollup.build(result);
-                lastData = data;
-                publish(data, false);
-                host.status(statusLine(data), false);
                 break;
-            }
             case "disconnected":
                 if (lastData != null) {
                     Map<String, Object> stale = new HashMap<>(lastData);
@@ -141,7 +146,8 @@ public final class UptimePlugin implements KioskPlugin {
                 scheduleRetry();
                 break;
             case "overflow":
-                host.log("Uptime: template events dropped; the next change refreshes the card");
+                host.log("Uptime: template events dropped; renewing the subscription for a fresh render");
+                resync();
                 break;
             case "too_large":
                 host.status("Uptime: the monitor list is larger than the host allows; "
@@ -150,6 +156,33 @@ public final class UptimePlugin implements KioskPlugin {
             default:
                 break;
         }
+    }
+
+    private void render(Object event) throws Exception {
+        String error = TemplateEvents.error(event);
+        if (error != null) {
+            host.status("Uptime: template error: " + error, true);
+            return;
+        }
+        String result = TemplateEvents.result(event);
+        if (result == null) {
+            host.log("Uptime: template event without a result");
+            return;
+        }
+        Map<String, Object> data = Rollup.build(result);
+        lastData = data;
+        publish(data, false);
+        host.status(statusLine(data), false);
+    }
+
+    /** Renews the subscription once the burst that overflowed the event queue has passed. */
+    private void resync() {
+        if (resyncScheduled || !wanted) return;
+        resyncScheduled = true;
+        worker.schedule(() -> guarded(() -> {
+            resyncScheduled = false;
+            if (wanted && !retryPending) restart();
+        }), 2, TimeUnit.SECONDS);
     }
 
     private void applySettings(Map<String, Object> settings) {
@@ -201,6 +234,7 @@ public final class UptimePlugin implements KioskPlugin {
                 wanted = false;
                 generation++;
                 activeTemplate = null;
+                pendingEvent = null;
                 host.haUnsubscribe(SUBSCRIPTION_KEY);
                 host.status("Uptime: paused while no Uptime card is on screen", false);
             }), PAUSE_AFTER_SECONDS, TimeUnit.SECONDS);
@@ -232,6 +266,7 @@ public final class UptimePlugin implements KioskPlugin {
     private void restart() {
         generation++;
         activeTemplate = null;
+        pendingEvent = null;
         host.haUnsubscribe(SUBSCRIPTION_KEY);
         subscribe();
     }

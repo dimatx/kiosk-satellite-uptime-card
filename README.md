@@ -46,6 +46,7 @@ The plugin's **Monitors** setting is **Automatic** by default: Checkmate if it's
 
 - **One subscription, only while it is needed.** Home Assistant works out the rollup itself and sends it only when a monitor's status changes. The plugin keeps that subscription only while an Uptime card is on screen; a minute after the last one leaves (another view, the screensaver), it ends, and it starts again as soon as a card shows. A kiosk that does not show the card costs Home Assistant nothing.
 - **Status sensors only.** Response time and uptime sensors change on every poll, so the card does not read them: a busy monitor never makes the kiosk redraw.
+- **Bursts settle first.** When many monitors change at once, such as when Checkmate reloads, the card waits for a one-second quiet period and shows only the final result.
 - **Small, unchanged data is not resent.** Only monitors that are not up are sent, at most 50 rows, and the card redraws only when what it shows changes. Durations in the popup tick once a minute on the kiosk.
 
 ## Layout options

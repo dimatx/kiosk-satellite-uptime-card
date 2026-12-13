@@ -4,7 +4,7 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",

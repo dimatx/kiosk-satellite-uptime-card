@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Fix a wrong count (such as `28/29 up`) that could stay on the card after Checkmate reloads, which it does when a monitor is added: every status sensor flickers at once, Home Assistant renders for each change, and Kiosk Satellite drops the newest events of such a burst, including the final, complete one. Renders are now coalesced (only the latest after a one-second quiet period is published), and dropped events renew the subscription for a fresh render.
+
 ## 0.6.1
 
 - The popup header names chosen entities as **Chosen entities**, matching the setting, instead of "Manual".
