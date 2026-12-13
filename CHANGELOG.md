@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- At narrow, tall sizes the card now stacks vertically (icon on top, centered text) like the native tiles it sits beside; wide and one-row sizes keep the horizontal layout.
+
 ## 0.1.6
 
 - Fix large integrations (Uptime Kuma) never reaching the card: a template event carries every entity it touched, and the host drops events over 30 KB. Discovery now pre-filters status candidates by entity id before reading state, keeping the event well under the limit. A status sensor renamed away from a `_status` id is missed by the pre-filter.
