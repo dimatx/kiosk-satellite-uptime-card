@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11
+
+- Center the icon at 1-2 columns.
+
 ## 0.1.10
 
 - Center the icon at 1-2 columns (the hidden text column no longer claims flex space).

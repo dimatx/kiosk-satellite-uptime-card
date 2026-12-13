@@ -36,6 +36,7 @@
         "fill": true,
         "gap": "=config.grid_options.rows == 1 ? 10 : (config.grid_options.columns ?? 12) <= 6 ? 8 : 12",
         "align": "center",
+        "justify": "=(config.grid_options.columns ?? 12) <= 2 ? 'center' : 'start'",
         "children": [
           {
             "type": "box",
