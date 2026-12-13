@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- When exactly one monitor is down, unknown or needs attention, wide cards say for how long, such as **NAS down for 2h**, updated each minute.
+
 ## 0.7.1
 
 - The popup header names the card, **Uptime**, instead of **Details**, as the native popups name what they show.

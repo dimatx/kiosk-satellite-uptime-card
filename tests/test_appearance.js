@@ -16,6 +16,8 @@ const helpers = {
   floor: Math.floor,
   max: Math.max,
   alpha: (c, v) => `alpha(${c},${v})`,
+  lower: (v) => String(v).toLowerCase(),
+  minutes_until: () => -125,
 };
 
 // The template expressions are a subset of JavaScript expressions, so evaluate them as such.
@@ -36,7 +38,7 @@ const skin = { text: "text", muted: "muted", box: "box" };
 
 function card(uptime, { columns = 12, rows = 2, alert_background, healthy_background } = {}) {
   const config = { grid_options: { columns, rows }, alert_background, healthy_background };
-  return lets(summary, { ...helpers, data: { uptime }, config, size, skin });
+  return lets(summary, { ...helpers, data: { uptime }, config, size, skin, now: { minute: 1 } });
 }
 
 const up = { state: "up", stale: false, total: 92, down: 0, unknown: 0, attention: 0, paused: 2, counts_text: "90/92 up · 2 paused" };
@@ -149,4 +151,15 @@ test("the all-up option turns the entire card green, like the Door card", () => 
   assert.equal(c.primary_color, "#FFFFFF");
   assert.equal(evaluate(summary.fill, card({ ...up, stale: true }, { healthy_background: "full" })), null);
   assert.equal(evaluate(summary.fill, card(down, { healthy_background: "full" })), null);
+});
+
+test("one affected monitor shows how long, on wide cards", () => {
+  const one = { ...down, down: 1, unknown: 0, down_names: ["NAS"],
+    issues: [{ id: "sensor.nas_status", name: "NAS", status: "down", status_label: "Down", since_ms: 1 }] };
+  const c = card(one);
+  assert.equal(c.status_text, "NAS down for 2h");
+  assert.equal(evaluate(summary.child.children[0].children[1].children[1].items, c).length, 0);
+  assert.equal(card(one, { columns: 6, rows: 2 }).status_text, "1 down");
+  assert.equal(card({ ...one, stale: true }).status_text, "Home Assistant unreachable");
+  assert.equal(card(down).status_text, "NAS, Router");
 });

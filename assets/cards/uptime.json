@@ -32,7 +32,13 @@
     "names": "=!wide || stale ? [] : state == 'down' ? (d.down_names ?? []) : state == 'unknown' ? (d.unknown_names ?? []) : state == 'attention' ? (d.attention_names ?? []) : []",
     "verdict": "=down > 0 ? str(down) + ' down' : unknown > 0 ? str(unknown) + ' unknown' : str(attention) + (attention == 1 ? ' needs attention' : ' need attention')",
     "up_text": "=str(active) + '/' + str(active) + ' up' + (paused > 0 && wide ? ' · ' + str(paused) + ' paused' : '')",
-    "status_text": "=stale ? (wide ? 'Home Assistant unreachable' : 'Unreachable') : state == 'connecting' ? 'Loading…' : state == 'empty' ? 'No monitors found' : state == 'up' ? up_text : len(names) > 0 ? join(names, ', ') : verdict",
+    "issue_total": "=down + unknown + attention",
+    "single": "=wide && !stale && issue_total == 1 && len(d.issues ?? []) > 0",
+    "first": "=single ? d.issues[0] : null",
+    "minutes": "=single && num(first.since_ms ?? 0) > 0 ? max(0, -minutes_until(first.since_ms) + now.minute * 0) : null",
+    "for_text": "=minutes == null || minutes < 1 ? '' : minutes < 60 ? ' for ' + str(minutes) + 'm' : minutes < 2880 ? ' for ' + str(floor(minutes / 60)) + 'h' : ' for ' + str(floor(minutes / 1440)) + 'd'",
+    "single_text": "=single ? (first.name || first.id) + ' ' + lower(first.status_label ?? first.status) + for_text : ''",
+    "status_text": "=stale ? (wide ? 'Home Assistant unreachable' : 'Unreachable') : state == 'connecting' ? 'Loading…' : state == 'empty' ? 'No monitors found' : state == 'up' ? up_text : single ? single_text : len(names) > 0 ? join(names, ', ') : verdict",
     "status_lines": "=wide && !one_row ? clamp(floor((rows * size.row + (rows - 1) * size.gap - 20 - size.name * 1.15 - 2) / (size.state * 1.2)), 1, 2) : 1"
   },
   "fill": "=on_fill || on_green ? fill_color : null",
@@ -79,7 +85,7 @@
               },
               {
                 "type": "text",
-                "items": "=names",
+                "items": "=single ? [] : names",
                 "text": "=status_text",
                 "size": "=size.state",
                 "line_height": 1.2,
