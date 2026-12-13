@@ -26,7 +26,7 @@ The card looks like the native tiles beside it: a heart-pulse icon in a tinted d
 | No monitors were discovered | Amber | `No monitors found`: the source's integration may not be set up. Never shown as all-clear. |
 | Home Assistant is unreachable | Gray | `Home Assistant unreachable`. |
 
-The card shows each provider's state as reported; it does not judge how fresh a reading is. Under **Down / unknown / attention**, keep **Colored icon only** (the default, like the native tiles) or choose **Entire card colored**.
+The card shows each provider's state as reported; it does not judge how fresh a reading is. Two card settings choose how much of the card is colored, as on the Door card: **All up** (**Green icon only**, the default, or **Entire card green**) and **Down / unknown / attention** (**Colored icon only**, the default, or **Entire card colored**). The defaults match the native tiles.
 
 Tap the card for the details: the provider and counts (such as `Uptime Kuma · 106/116 up · 9 unknown · 1 attention`), then monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state and, for Uptime Kuma, its certificate countdown. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
 

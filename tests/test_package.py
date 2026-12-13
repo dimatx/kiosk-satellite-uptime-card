@@ -48,6 +48,7 @@ class PackageTest(unittest.TestCase):
         card_settings = {s["key"]: s for s in card["settings"]}
         self.assertEqual(card_settings["title"]["default"], "")
         self.assertEqual(card_settings["alert_background"]["default"], "icon")
+        self.assertEqual(card_settings["healthy_background"]["default"], "icon")
         self.assertEqual(card_settings["show_paused"]["default"], True)
 
 

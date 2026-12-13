@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- New **All up** card setting, as on the Door card: **Green icon only** (the default) or **Entire card green**, using the Door card's greens. The existing **Down / unknown / attention** setting works as before.
+
 ## 0.4.1
 
 - Fix updating from earlier releases: 0.4.0 renamed the status source options, and Kiosk Satellite refuses an update whose options no longer include the stored value. The options are `auto` (new, the default), `checkmate`, `uptime_kuma` and `manual` again, so the update installs and keeps your choice. Fresh 0.4.0 installs are unaffected.

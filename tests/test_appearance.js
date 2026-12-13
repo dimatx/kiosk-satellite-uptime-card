@@ -34,8 +34,8 @@ function lets(block, scope) {
 const size = { row: 48, gap: 8, name: 16, state: 13, radius: 12 };
 const skin = { text: "text", muted: "muted", box: "box" };
 
-function card(uptime, { columns = 12, rows = 2, alert_background } = {}) {
-  const config = { grid_options: { columns, rows }, alert_background };
+function card(uptime, { columns = 12, rows = 2, alert_background, healthy_background } = {}) {
+  const config = { grid_options: { columns, rows }, alert_background, healthy_background };
   return lets(summary, { ...helpers, data: { uptime }, config, size, skin });
 }
 
@@ -139,4 +139,14 @@ test("popup header names the provider", () => {
   assert.equal(evaluate(header.text, lets(header, scope)), "Checkmate · 90/92 up · 2 paused");
   const manual = lets(popup, { ...helpers, data: { uptime: { ...up, provider: "" } }, config: {}, size, skin, now: { minute: 1 } });
   assert.equal(evaluate(header.text, lets(header, manual)), "90/92 up · 2 paused");
+});
+
+test("the all-up option turns the entire card green, like the Door card", () => {
+  const c = card(up, { healthy_background: "full" });
+  assert.equal(evaluate(summary.fill, c), "#174C35");
+  assert.equal(c.disc_fill, "#256843");
+  assert.equal(c.icon_color, "#A5E9C2");
+  assert.equal(c.primary_color, "#FFFFFF");
+  assert.equal(evaluate(summary.fill, card({ ...up, stale: true }, { healthy_background: "full" })), null);
+  assert.equal(evaluate(summary.fill, card(down, { healthy_background: "full" })), null);
 });

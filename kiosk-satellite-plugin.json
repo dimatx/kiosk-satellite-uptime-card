@@ -4,7 +4,7 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
@@ -55,6 +55,16 @@
             "type": "text",
             "name": "Card title",
             "default": ""
+          },
+          {
+            "key": "healthy_background",
+            "type": "select",
+            "name": "All up",
+            "default": "icon",
+            "options": [
+              {"value": "icon", "label": "Green icon only"},
+              {"value": "full", "label": "Entire card green"}
+            ]
           },
           {
             "key": "alert_background",
