@@ -40,7 +40,7 @@ final class Rollup {
         switch (provider) {
             case "checkmate": return "Checkmate";
             case "uptime_kuma": return "Uptime Kuma";
-            case "manual": return "Manual";
+            case "manual": return "Chosen entities";
             default: return "";
         }
     }

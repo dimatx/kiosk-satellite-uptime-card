@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- The popup header names chosen entities as **Chosen entities**, matching the setting, instead of "Manual".
+
 ## 0.6.0
 
 - Clearer plugin settings: **Status source** is now **Monitors**, with readable choices (**Automatic**, **Checkmate**, **Uptime Kuma**, **Chosen entities**), shorter descriptions and no **Home Assistant** heading. Plugin and card descriptions are tighter.

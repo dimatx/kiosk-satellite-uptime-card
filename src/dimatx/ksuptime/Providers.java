@@ -77,10 +77,10 @@ final class Providers {
         + "{% set provider = 'uptime_kuma' if ns.total > 0 else '' %}{% endif %}"
         + end("provider");
 
-    /** Readings that count as up for the manual source. Everything else is reported as-is. */
+    /** Readings that count as up for chosen entities. Everything else is reported as-is. */
     private static final String MANUAL_UP = "['on','up','online','ok','connected','home']";
 
-    /** Manual: the entities the user picked, each its own monitor. */
+    /** Chosen entities: the entities the user picked, each its own monitor. */
     static String manual(List<String> ids) {
         StringBuilder list = new StringBuilder("[");
         for (int i = 0; i < ids.size(); i++) {

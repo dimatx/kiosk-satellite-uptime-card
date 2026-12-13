@@ -17,7 +17,6 @@
     "unknown": "=num(d.unknown ?? 0) ?? 0",
     "attention": "=num(d.attention ?? 0) ?? 0",
     "paused": "=num(d.paused ?? 0) ?? 0",
-    "issue_count": "=down + unknown + attention",
     "active": "=total - paused",
     "healthy": "=state == 'up' && !stale",
     "problem": "=!stale && (state == 'down' || state == 'unknown' || state == 'attention' || state == 'empty')",
@@ -54,7 +53,12 @@
             "height": "=one_row ? size.disc * 0.85 : size.disc",
             "radius": 999,
             "fill": "=disc_fill",
-            "child": {"type": "icon", "icon": "mdi:heart-pulse", "size": "=one_row ? size.disc * 0.5 : size.disc * 0.58", "color": "=icon_color"}
+            "child": {
+              "type": "icon",
+              "icon": "mdi:heart-pulse",
+              "size": "=one_row ? size.disc * 0.5 : size.disc * 0.58",
+              "color": "=icon_color"
+            }
           },
           {
             "type": "column",
@@ -64,7 +68,15 @@
             "gap": 2,
             "flex": 1,
             "children": [
-              {"type": "text", "text": "=title_text", "size": "=size.name", "weight": "semibold", "line_height": 1.15, "max_lines": 1, "color": "=primary_color"},
+              {
+                "type": "text",
+                "text": "=title_text",
+                "size": "=size.name",
+                "weight": "semibold",
+                "line_height": 1.15,
+                "max_lines": 1,
+                "color": "=primary_color"
+              },
               {
                 "type": "text",
                 "items": "=names",
@@ -92,15 +104,37 @@
             "height": "=size.disc",
             "radius": 999,
             "fill": "=disc_fill",
-            "child": {"type": "icon", "icon": "mdi:heart-pulse", "size": "=size.disc * 0.58", "color": "=icon_color"}
+            "child": {
+              "type": "icon",
+              "icon": "mdi:heart-pulse",
+              "size": "=size.disc * 0.58",
+              "color": "=icon_color"
+            }
           },
           {
             "type": "column",
             "align": "center",
             "gap": 2,
             "children": [
-              {"type": "text", "text": "=title_text", "align": "center", "size": "=size.name", "weight": "semibold", "line_height": 1.15, "max_lines": 2, "color": "=primary_color"},
-              {"type": "text", "text": "=status_text", "align": "center", "size": "=size.state", "line_height": 1.2, "max_lines": 2, "color": "=secondary_color"}
+              {
+                "type": "text",
+                "text": "=title_text",
+                "align": "center",
+                "size": "=size.name",
+                "weight": "semibold",
+                "line_height": 1.15,
+                "max_lines": 2,
+                "color": "=primary_color"
+              },
+              {
+                "type": "text",
+                "text": "=status_text",
+                "align": "center",
+                "size": "=size.state",
+                "line_height": 1.2,
+                "max_lines": 2,
+                "color": "=secondary_color"
+              }
             ]
           }
         ]

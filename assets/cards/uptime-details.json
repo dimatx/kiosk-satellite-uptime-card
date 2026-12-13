@@ -43,7 +43,7 @@
       {
         "type": "text",
         "let": {
-          "provider_name": "=d.provider == 'checkmate' ? 'Checkmate' : d.provider == 'uptime_kuma' ? 'Uptime Kuma' : d.provider == 'manual' ? 'Manual' : ''",
+          "provider_name": "=d.provider == 'checkmate' ? 'Checkmate' : d.provider == 'uptime_kuma' ? 'Uptime Kuma' : d.provider == 'manual' ? 'Chosen entities' : ''",
           "header": "=state == 'connecting' && !stale ? 'Loading monitors…' : state == 'empty' && !stale ? 'No monitors found. Set up Checkmate or Uptime Kuma in Home Assistant, or pick another status source in the plugin settings.' : total > 0 ? (provider_name != '' ? provider_name + ' · ' : '') + counts_text : ''"
         },
         "text": "=header",
