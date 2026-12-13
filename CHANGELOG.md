@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- The popup header names the card, **Uptime**, instead of **Details**, as the native popups name what they show.
+
 ## 0.7.0
 
 - The card is current the moment the screen wakes. Since 0.4.0 the plugin ended its Home Assistant subscription a minute after no Uptime card was on screen, which on a wall panel meant every wake from the screensaver showed old data for several seconds while it reconnected. It now pauses only while none of the kiosk's dashboards holds an Uptime card (a plugin enabled fleet-wide), and stays subscribed while the card is merely out of sight; an idle subscription costs almost nothing.

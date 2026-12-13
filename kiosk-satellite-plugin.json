@@ -4,7 +4,7 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
@@ -70,7 +70,7 @@
         },
         "popup": {
           "template": "cards/uptime-details.json",
-          "name": "Details",
+          "name": "Uptime",
           "icon": "mdi:heart-pulse"
         },
         "settings": [
