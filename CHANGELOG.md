@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Fix the vertical layout drawing nothing: a block's `type` is not an expression, so the two layouts are now siblings in a stack, toggled with `visible`.
+
 ## 0.1.7
 
 - At narrow, tall sizes the card now stacks vertically (icon on top, centered text) like the native tiles it sits beside; wide and one-row sizes keep the horizontal layout. The counts line only shows where it fits, and at 1-2 columns the card is icon-only.

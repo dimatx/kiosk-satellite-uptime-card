@@ -22,49 +22,101 @@
     "vertical": "=(config.grid_options.columns ?? 12) <= 6 && (config.grid_options.rows ?? 2) >= 3",
     "title_text": "=(config.title ?? '') != '' ? config.title : 'Uptime'",
     "primary_names": "=state == 'down' ? down_names : state == 'unknown' ? unknown_names : state == 'attention' ? attention_names : []",
-    "compact_text": "=stale ? 'HA unreachable' : state == 'connecting' ? 'Loading monitors' : state == 'empty' ? 'No monitors' : down > 0 ? str(down) + ' down' : unknown > 0 ? str(unknown) + ' unknown' : attention > 0 ? str(attention) + ' attention' : 'All up'"
+    "compact_text": "=stale ? 'HA unreachable' : state == 'connecting' ? 'Loading monitors' : state == 'empty' ? 'No monitors' : down > 0 ? str(down) + ' down' : unknown > 0 ? str(unknown) + ' unknown' : attention > 0 ? str(attention) + ' attention' : 'All up'",
+    "status_text": "=stale ? 'Home Assistant unreachable' : compact ? compact_text : state == 'connecting' ? 'Loading monitors…' : state == 'empty' ? 'No monitors found' : state == 'down' ? join(down_names, ', ') : state == 'unknown' ? join(unknown_names, ', ') : state == 'attention' ? join(attention_names, ', ') : paused > 0 ? 'All up · ' + str(paused) + ' paused' : 'All up'",
+    "show_counts": "=config.grid_options.rows != 1 && counts_text != '' && (vertical || (config.grid_options.columns ?? 12) > 6)"
   },
   "fill": "=on_fill ? (state == 'down' ? '#842029' : '#624410') : null",
   "child": {
-    "type": "=vertical ? 'column' : 'row'",
-    "gap": "=vertical ? 4 : config.grid_options.rows == 1 ? 10 : (config.grid_options.columns ?? 12) <= 6 ? 8 : 12",
-    "align": "center",
-    "justify": "=vertical ? 'start' : 'center'",
+    "type": "stack",
     "children": [
       {
-        "type": "box",
-        "width": "=config.grid_options.rows == 1 ? 26 : 32",
-        "height": "=config.grid_options.rows == 1 ? 26 : 32",
-        "radius": 999,
-        "fill": "=healthy ? '#174C35' : null",
-        "child": {
-          "type": "icon",
-          "icon": "=healthy ? 'mdi:check' : stale || state == 'connecting' || state == 'empty' ? 'mdi:heart-pulse' : state == 'down' ? 'mdi:alert-circle-outline' : state == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:alert-circle-outline'",
-          "size": "=config.grid_options.rows == 1 ? 18 : (config.grid_options.columns ?? 12) <= 6 ? 20 : 26",
-          "color": "=healthy ? '#A5E9C2' : on_fill ? '#FFFFFF' : state == 'down' ? '#E06060' : state == 'unknown' || state == 'attention' ? '#D9A441' : skin.muted"
-        }
+        "type": "row",
+        "visible": "=!vertical",
+        "fill": true,
+        "gap": "=config.grid_options.rows == 1 ? 10 : (config.grid_options.columns ?? 12) <= 6 ? 8 : 12",
+        "align": "center",
+        "children": [
+          {
+            "type": "box",
+            "width": "=config.grid_options.rows == 1 ? 26 : 32",
+            "height": "=config.grid_options.rows == 1 ? 26 : 32",
+            "radius": 999,
+            "fill": "=healthy ? '#174C35' : null",
+            "child": {
+              "type": "icon",
+              "icon": "=healthy ? 'mdi:check' : stale || state == 'connecting' || state == 'empty' ? 'mdi:heart-pulse' : state == 'down' ? 'mdi:alert-circle-outline' : state == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:alert-circle-outline'",
+              "size": "=config.grid_options.rows == 1 ? 18 : (config.grid_options.columns ?? 12) <= 6 ? 20 : 26",
+              "color": "=healthy ? '#A5E9C2' : on_fill ? '#FFFFFF' : state == 'down' ? '#E06060' : state == 'unknown' || state == 'attention' ? '#D9A441' : skin.muted"
+            }
+          },
+          {
+            "type": "column",
+            "visible": "=(config.grid_options.columns ?? 12) > 2",
+            "align": "start",
+            "justify": "center",
+            "gap": "=config.grid_options.rows == 1 ? 0 : 4",
+            "flex": 1,
+            "children": [
+              {"type": "text", "text": "=title_text", "visible": "=config.grid_options.rows != 1", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : healthy ? skin.muted : skin.text"},
+              {
+                "type": "text",
+                "items": "=compact || stale || state == 'connecting' || state == 'empty' || state == 'up' ? [] : primary_names",
+                "text": "=status_text",
+                "size": "=size.name",
+                "line_height": "=config.grid_options.rows == 1 ? 1.1 : 1.15",
+                "weight": "semibold",
+                "max_lines": "=config.grid_options.rows == 1 ? clamp(floor((size.row - 8) / (size.name * 1.1)), 1, 2) : clamp(floor((2 * size.row + size.gap - 24 - size.state * 1.1) / (size.name * 1.15)), 1, 3)",
+                "color": "=on_fill ? '#FFFFFF' : skin.text"
+              },
+              {"type": "text", "text": "=counts_text", "visible": "=show_counts", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : skin.muted"}
+            ]
+          }
+        ]
       },
       {
         "type": "column",
-        "visible": "=(config.grid_options.columns ?? 12) > 2",
-        "align": "=vertical ? 'center' : 'start'",
-        "justify": "center",
-        "gap": "=config.grid_options.rows == 1 ? 0 : 4",
-        "flex": 1,
+        "visible": "=vertical",
+        "fill": true,
+        "gap": 4,
+        "align": "center",
+        "justify": "start",
         "children": [
-          {"type": "text", "text": "=title_text", "visible": "=config.grid_options.rows != 1", "align": "=vertical ? 'center' : 'start'", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : healthy ? skin.muted : skin.text"},
           {
-            "type": "text",
-            "items": "=compact || stale || state == 'connecting' || state == 'empty' || state == 'up' ? [] : primary_names",
-            "text": "=stale ? 'Home Assistant unreachable' : compact ? compact_text : state == 'connecting' ? 'Loading monitors…' : state == 'empty' ? 'No monitors found' : state == 'down' ? join(down_names, ', ') : state == 'unknown' ? join(unknown_names, ', ') : state == 'attention' ? join(attention_names, ', ') : paused > 0 ? 'All up · ' + str(paused) + ' paused' : 'All up'",
-            "size": "=size.name",
-            "line_height": "=config.grid_options.rows == 1 ? 1.1 : 1.15",
-            "weight": "semibold",
-            "max_lines": "=config.grid_options.rows == 1 ? clamp(floor((size.row - 8) / (size.name * 1.1)), 1, 2) : clamp(floor((2 * size.row + size.gap - 24 - size.state * 1.1) / (size.name * 1.15)), 1, 3)",
-            "align": "=vertical ? 'center' : 'start'",
-            "color": "=on_fill ? '#FFFFFF' : skin.text"
+            "type": "box",
+            "width": 32,
+            "height": 32,
+            "radius": 999,
+            "fill": "=healthy ? '#174C35' : null",
+            "child": {
+              "type": "icon",
+              "icon": "=healthy ? 'mdi:check' : stale || state == 'connecting' || state == 'empty' ? 'mdi:heart-pulse' : state == 'down' ? 'mdi:alert-circle-outline' : state == 'unknown' ? 'mdi:help-circle-outline' : 'mdi:alert-circle-outline'",
+              "size": 26,
+              "color": "=healthy ? '#A5E9C2' : on_fill ? '#FFFFFF' : state == 'down' ? '#E06060' : state == 'unknown' || state == 'attention' ? '#D9A441' : skin.muted"
+            }
           },
-          {"type": "text", "text": "=counts_text", "visible": "=config.grid_options.rows != 1 && counts_text != '' && (vertical || (config.grid_options.columns ?? 12) > 6)", "align": "=vertical ? 'center' : 'start'", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : skin.muted"}
+          {
+            "type": "column",
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "flex": 1,
+            "children": [
+              {"type": "text", "text": "=title_text", "align": "center", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : healthy ? skin.muted : skin.text"},
+              {
+                "type": "text",
+                "items": "=stale || state == 'connecting' || state == 'empty' || state == 'up' ? [] : primary_names",
+                "text": "=status_text",
+                "align": "center",
+                "size": "=size.name",
+                "line_height": 1.15,
+                "weight": "semibold",
+                "max_lines": 2,
+                "color": "=on_fill ? '#FFFFFF' : skin.text"
+              },
+              {"type": "text", "text": "=counts_text", "visible": "=show_counts", "align": "center", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : skin.muted"}
+            ]
+          }
         ]
       }
     ]
