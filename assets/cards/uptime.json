@@ -80,7 +80,7 @@
         "fill": true,
         "gap": 4,
         "align": "center",
-        "justify": "start",
+        "justify": "center",
         "children": [
           {
             "type": "box",
@@ -105,6 +105,7 @@
               {"type": "text", "text": "=title_text", "align": "center", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : healthy ? skin.muted : skin.text"},
               {
                 "type": "text",
+                "visible": "=state != 'up' || stale",
                 "items": "=stale || state == 'connecting' || state == 'empty' || state == 'up' ? [] : primary_names",
                 "text": "=status_text",
                 "align": "center",

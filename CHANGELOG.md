@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- Vertical layout now reads icon, title, counts — like the native tiles beside it. The status line only appears when there is something to announce (down, unknown, attention, unreachable); when everything is up the counts line says it alone.
+
 ## 0.1.8
 
 - Fix the vertical layout drawing nothing: a block's `type` is not an expression, so the two layouts are now siblings in a stack, toggled with `visible`.
