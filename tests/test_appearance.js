@@ -132,3 +132,11 @@ test("popup rows group by status and show a live duration", () => {
   assert.equal(second.detail, "Unknown");
   assert.equal(evaluate(row.children[0].text, second), "Unknown · 1");
 });
+
+test("popup header names the provider", () => {
+  const header = popup.child.children.find((child) => child.let && child.let.header);
+  const scope = lets(popup, { ...helpers, data: { uptime: { ...up, provider: "checkmate" } }, config: {}, size, skin, now: { minute: 1 } });
+  assert.equal(evaluate(header.text, lets(header, scope)), "Checkmate · 90/92 up · 2 paused");
+  const manual = lets(popup, { ...helpers, data: { uptime: { ...up, provider: "" } }, config: {}, size, skin, now: { minute: 1 } });
+  assert.equal(evaluate(header.text, lets(header, manual)), "90/92 up · 2 paused");
+});

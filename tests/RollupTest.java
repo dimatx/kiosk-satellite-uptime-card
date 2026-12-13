@@ -19,6 +19,8 @@ public final class RollupTest {
         publishedDataStaysWithinTheKeyLimit();
         templateEventsAreRead();
         manualTemplateQuotesOnlyEntityIds();
+        providerAndSources();
+        templatesReadOnlyStatusSensors();
         if (failures > 0) {
             System.err.println(failures + " check(s) failed");
             System.exit(1);
@@ -32,7 +34,7 @@ public final class RollupTest {
 
     private static String issue(String name, String state, long since) {
         return "{\"id\":\"sensor." + name + "_status\",\"name\":\"" + name + "\",\"state\":\"" + state
-            + "\",\"since_ms\":" + since + ",\"response_ms\":\"1250\",\"uptime_pct\":99.04,\"cert_days\":null}";
+            + "\",\"since_ms\":" + since + ",\"cert_days\":\"12\"}";
     }
 
     private static void precedenceAndCounts() throws Exception {
@@ -73,7 +75,7 @@ public final class RollupTest {
         data = Rollup.build(payload(5, issue("late", "pending", 5), issue("early", "down", 9)));
         rows = (List<Map<String, Object>>) data.get("issues");
         check("severity before age", "early", rows.get(0).get("name"));
-        check("detail has metrics, no frozen duration", "1.3 s · 99% up", rows.get(0).get("detail"));
+        check("detail has the certificate, no frozen duration", "12d cert", rows.get(0).get("detail"));
         check("since is published", 9L, rows.get(0).get("since_ms"));
     }
 
@@ -117,6 +119,34 @@ public final class RollupTest {
     private static void manualTemplateQuotesOnlyEntityIds() {
         String template = Providers.manual(Arrays.asList("binary_sensor.nas", "sensor.router"));
         if (!template.contains("['binary_sensor.nas','sensor.router']")) fail("manual ids: " + template);
+    }
+
+    private static void providerAndSources() throws Exception {
+        Map<String, Object> data = Rollup.build("{\"provider\":\"uptime_kuma\",\"total\":3,\"issues\":[]}");
+        check("provider", "uptime_kuma", data.get("provider"));
+        check("provider name", "Uptime Kuma", Rollup.providerName("uptime_kuma"));
+        check("no provider", "", Rollup.emptyData("connecting", false).get("provider"));
+        check("default source", "auto", Providers.sourceKey(null));
+        check("displayed auto", "auto", Providers.sourceKey("Automatic"));
+        check("displayed kuma", "uptime_kuma", Providers.sourceKey("Uptime Kuma"));
+        check("legacy kuma", "uptime_kuma", Providers.sourceKey("uptime_kuma"));
+        check("legacy checkmate", "checkmate", Providers.sourceKey("checkmate"));
+        check("manual", "manual", Providers.sourceKey("Manual"));
+        check("auto template", Providers.AUTO, Providers.templateFor("auto", Arrays.asList()));
+    }
+
+    private static void templatesReadOnlyStatusSensors() {
+        for (String template : Arrays.asList(Providers.AUTO, Providers.CHECKMATE, Providers.UPTIME_KUMA)) {
+            if (template.contains("_response_time") || template.contains("unit_of_measurement")
+                    || template.contains("_uptime_1_day")) {
+                fail("a template reads per-poll sensors");
+            }
+            if (!template.contains("reject('is_hidden_entity')")) fail("hidden status sensors are not skipped");
+        }
+        if (!Providers.AUTO.contains("integration_entities('checkmate')")
+                || !Providers.AUTO.contains("integration_entities('uptime_kuma')")) {
+            fail("auto does not consider both providers");
+        }
     }
 
     private static void check(String name, Object expected, Object actual) {

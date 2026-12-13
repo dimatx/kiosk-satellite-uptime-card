@@ -22,12 +22,19 @@ import me.jxl.kiosk.plugins.PluginHost;
  * answer for a subscription that was already replaced is ignored. A failed subscription is retried
  * with backoff for as long as the plugin runs; discovery is refreshed every 15 minutes so monitors
  * added to the integration appear without a restart.
+ *
+ * <p>The subscription only runs while an Uptime card is on screen: a minute after the last one
+ * leaves the screen (another view, the screensaver, the app in the background) it ends, and it
+ * starts again as soon as one shows. A kiosk that never shows the card costs Home Assistant
+ * nothing beyond that first minute.
  */
 public final class UptimePlugin implements KioskPlugin {
     private static final String SUBSCRIPTION_KEY = "uptime";
     private static final String DATA_KEY = "uptime";
     private static final long REDISCOVERY_MINUTES = 15;
     private static final long[] RETRY_SECONDS = {5, 15, 30, 60, 120, 300};
+    private static final long PAUSE_AFTER_SECONDS = 60;
+    private static final String CARDS_EVENT = "dashboard.cards";
     private static final int MAX_MANUAL_ENTITIES = 32;
     private static final Pattern ENTITY_ID = Pattern.compile("^[a-z0-9_]+\\.[a-z0-9_]+$");
 
@@ -35,7 +42,7 @@ public final class UptimePlugin implements KioskPlugin {
     private ScheduledExecutorService worker;
     private volatile boolean stopped;
 
-    private String source = "checkmate";
+    private String source = "auto";
     private List<String> manualIds = new ArrayList<>();
     private String activeTemplate;
     private int generation;
@@ -43,6 +50,9 @@ public final class UptimePlugin implements KioskPlugin {
     private boolean retryPending;
     private Map<String, Object> lastData;
     private String lastSignature;
+    /** Whether a card is (or was a moment ago) on screen, so the subscription should run. */
+    private boolean wanted = true;
+    private int pauseToken;
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
@@ -56,6 +66,7 @@ public final class UptimePlugin implements KioskPlugin {
             applySettings(settings);
             publish(Rollup.emptyData("connecting", false), true);
             subscribe();
+            followCards();
         });
         worker.scheduleWithFixedDelay(() -> guarded(this::rediscover),
             REDISCOVERY_MINUTES, REDISCOVERY_MINUTES, TimeUnit.MINUTES);
@@ -69,7 +80,7 @@ public final class UptimePlugin implements KioskPlugin {
                 lastData = null;
                 publish(Rollup.emptyData("connecting", false), true);
                 failures = 0;
-                restart();
+                if (wanted) restart();
             }
         });
     }
@@ -77,8 +88,12 @@ public final class UptimePlugin implements KioskPlugin {
     @Override public void execute(String command, Map<String, Object> arguments) {}
 
     @Override public void onEvent(String event, Map<String, Object> payload) {
-        if (!("ks.ha.subscription." + SUBSCRIPTION_KEY).equals(event) || payload == null) return;
-        run(() -> handle(payload));
+        if (payload == null) return;
+        if (("ks." + CARDS_EVENT).equals(event)) {
+            run(() -> follow(payload.get("shown")));
+        } else if (("ks.ha.subscription." + SUBSCRIPTION_KEY).equals(event)) {
+            run(() -> handle(payload));
+        }
     }
 
     @Override public void stop() {
@@ -139,10 +154,7 @@ public final class UptimePlugin implements KioskPlugin {
 
     private void applySettings(Map<String, Object> settings) {
         if (settings == null) return;
-        Object value = settings.get("source");
-        if ("uptime_kuma".equals(value) || "manual".equals(value) || "checkmate".equals(value)) {
-            source = (String) value;
-        }
+        source = Providers.sourceKey(settings.get("source"));
         List<String> ids = new ArrayList<>();
         Object entities = settings.get("manualEntities");
         if (entities instanceof List) {
@@ -157,8 +169,46 @@ public final class UptimePlugin implements KioskPlugin {
         manualIds = ids;
     }
 
+    /**
+     * Follows how many Uptime cards are on screen. Kiosk Satellite releases or hosts that cannot
+     * say keep the subscription running, as before.
+     */
+    private void followCards() {
+        try {
+            host.subscribe(CARDS_EVENT);
+            host.executeCommand("getCardState", new HashMap<>(), (ok, data, error) -> {
+                if (ok && data instanceof Map) run(() -> follow(((Map<?, ?>) data).get("shown")));
+            });
+        } catch (Throwable unsupported) {
+            host.log("Uptime: card visibility is unavailable; staying subscribed");
+        }
+    }
+
+    private void follow(Object shownValue) {
+        if (!(shownValue instanceof Number)) return;
+        if (((Number) shownValue).intValue() > 0) {
+            pauseToken++;
+            if (!wanted) {
+                wanted = true;
+                failures = 0;
+                host.log("Uptime: a card is on screen; resuming");
+                restart();
+            }
+        } else if (wanted) {
+            final int token = ++pauseToken;
+            worker.schedule(() -> guarded(() -> {
+                if (token != pauseToken || !wanted) return;
+                wanted = false;
+                generation++;
+                activeTemplate = null;
+                host.haUnsubscribe(SUBSCRIPTION_KEY);
+                host.status("Uptime: paused while no Uptime card is on screen", false);
+            }), PAUSE_AFTER_SECONDS, TimeUnit.SECONDS);
+        }
+    }
+
     private void subscribe() {
-        if (stopped || activeTemplate != null) return;
+        if (stopped || !wanted || activeTemplate != null) return;
         final int attempt = ++generation;
         final String template = Providers.templateFor(source, manualIds);
         Map<String, Object> message = new HashMap<>();
@@ -187,7 +237,7 @@ public final class UptimePlugin implements KioskPlugin {
     }
 
     private void rediscover() {
-        if (retryPending) return;
+        if (retryPending || !wanted) return;
         restart();
     }
 
@@ -198,7 +248,7 @@ public final class UptimePlugin implements KioskPlugin {
         retryPending = true;
         worker.schedule(() -> guarded(() -> {
             retryPending = false;
-            restart();
+            if (wanted) restart();
         }), delay, TimeUnit.SECONDS);
     }
 
@@ -211,7 +261,9 @@ public final class UptimePlugin implements KioskPlugin {
 
     private static String statusLine(Map<String, Object> data) {
         String counts = String.valueOf(data.get("counts_text"));
-        return counts.isEmpty() ? "Uptime: no monitors found for this source" : counts;
+        if (counts.isEmpty()) return "Uptime: no monitors found for this source";
+        String provider = Rollup.providerName(String.valueOf(data.get("provider")));
+        return provider.isEmpty() ? counts : provider + ": " + counts;
     }
 
     private interface Work {

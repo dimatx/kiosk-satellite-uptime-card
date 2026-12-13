@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- **Automatic status source**, the new default: Checkmate when it is set up in Home Assistant, otherwise Uptime Kuma. People who run both pick one in the plugin settings. The settings now read **Automatic**, **Checkmate**, **Uptime Kuma** and **Manual**; a source chosen in an earlier release is kept.
+- The popup names the provider in use, such as `Checkmate · 92/92 up`.
+- **Lighter on Home Assistant and the kiosk**: the subscription runs only while an Uptime card is on screen, ending a minute after the last one leaves (another view, the screensaver) and starting again when one shows. This needs the read-only `host.read` permission, so Kiosk Satellite asks you to trust the update.
+- The discovery templates read only status sensors (plus the certificate expiry of an Uptime Kuma monitor that is not up). Response time and uptime sensors change on every poll and made Home Assistant re-render and the kiosk redraw several times a minute; the popup no longer shows them.
+- Status sensors you hide in Home Assistant are left out.
+
 ## 0.3.0
 
 - The card now follows the native tile pattern it sits beside: a heart-pulse icon in a tinted disc colored by state (green, red, amber or gray, the same colors as the native tiles), the card's name as the main line and a short status such as `92/92 up` or `9 unknown` underneath. The counts line is gone from the card; the full counts are at the top of the popup.

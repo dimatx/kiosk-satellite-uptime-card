@@ -11,8 +11,7 @@ A read-only card for **Kiosk Satellite 2026.12.10 or newer**. See whether every 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card)
 
 1. Install using the button above, or paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, choose **Preview**, then **Trust and install**. Enable **Uptime card** on each kiosk that will show the card.
-2. In the plugin's settings, pick the **Status source**: **Checkmate** (the default), **Uptime Kuma**, or **Manual** entities you list yourself. Checkmate and Uptime Kuma need no further setup.
-3. In the native dashboard editor, choose **Add card → Uptime**. Optionally set a title, and adjust the card under **Size**.
+2. In the native dashboard editor, choose **Add card → Uptime**. Optionally set a title, and adjust the card under **Size**. The card finds your Checkmate or Uptime Kuma monitors on its own; there is nothing else to set up.
 
 ## What the card shows
 
@@ -29,17 +28,25 @@ The card looks like the native tiles beside it: a heart-pulse icon in a tinted d
 
 The card shows each provider's state as reported; it does not judge how fresh a reading is. Under **Down / unknown / attention**, keep **Colored icon only** (the default, like the native tiles) or choose **Entire card colored**.
 
-Tap the card for the details: the counts (such as `106/116 up · 9 unknown · 1 attention`), then monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state, and its response time, uptime and certificate countdown when the provider supplies them. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
+Tap the card for the details: the provider and counts (such as `Uptime Kuma · 106/116 up · 9 unknown · 1 attention`), then monitors grouped as **Down**, **Unknown** and **Needs attention**, longest-running first, each with how long it has been in that state and, for Uptime Kuma, its certificate countdown. Paused monitors are listed last (turn this off in the card settings). Tap a row for the monitor's Home Assistant details. The popup lists up to 50 monitors and counts the rest.
 
 ## Sources
 
+The plugin's **Status source** setting is **Automatic** by default: it uses Checkmate when Checkmate is set up in Home Assistant, otherwise Uptime Kuma. If you run both, pick the one to show. The popup names the provider in use.
+
 | Source | How monitors are found |
 | --- | --- |
-| Checkmate | Every monitor of the Checkmate integration: its status sensor, with response time and uptime from the same device. |
-| Uptime Kuma | Every monitor of the core Uptime Kuma integration: its status sensor, with response time, 1-day uptime and certificate expiry from the same device. |
+| Checkmate | Every monitor of the Checkmate integration, by its status sensor. |
+| Uptime Kuma | Every monitor of the core Uptime Kuma integration, by its status sensor, with the certificate expiry of a monitor that is not up. |
 | Manual | Up to 32 entities you list. Readings `on`, `up`, `online`, `ok`, `connected` and `home` count as up, so a connectivity binary sensor works as expected; anything else is reported as down or unknown. |
 
-The source is a plugin setting, so every Uptime card on a kiosk shows the same source; each card keeps its own title and appearance. New monitors appear at their next state change or within 15 minutes. Discovery finds status sensors by their `_status` entity ID suffix; a status sensor renamed to another ID is not found.
+The source is a plugin setting, so every Uptime card on a kiosk uses the same one; each card keeps its own title and appearance. New monitors appear at their next state change or within 15 minutes. Status sensors are found by their `_status` entity ID suffix: one renamed to another ID is not found, and one you hide in Home Assistant is left out.
+
+## Lightweight by design
+
+- **One subscription, only while it is needed.** Home Assistant works out the rollup itself and sends it only when a monitor's status changes. The plugin keeps that subscription only while an Uptime card is on screen; a minute after the last one leaves (another view, the screensaver), it ends, and it starts again as soon as a card shows. A kiosk that does not show the card costs Home Assistant nothing.
+- **Status sensors only.** Response time and uptime sensors change on every poll, so the card does not read them: a busy monitor never makes the kiosk redraw.
+- **Small, unchanged data is not resent.** Only monitors that are not up are sent, at most 50 rows, and the card redraws only when what it shows changes. Durations in the popup tick once a minute on the kiosk.
 
 ## Layout options
 
@@ -53,7 +60,7 @@ On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit fol
 
 ## Privacy
 
-The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription lets Home Assistant find the monitors. The plugin handles no credentials, sends no data to third parties and never changes anything in Home Assistant.
+The card uses the kiosk's existing Home Assistant connection, read-only: one `render_template` subscription lets Home Assistant find the monitors. The plugin also reads whether its cards are on screen (the `host.read` permission). It handles no credentials, sends no data to third parties and never changes anything in Home Assistant.
 
 ## Building and releasing
 

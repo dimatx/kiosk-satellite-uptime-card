@@ -30,12 +30,12 @@ class PackageTest(unittest.TestCase):
 
     def test_source_and_card_settings(self):
         manifest = json.loads((ROOT / "kiosk-satellite-plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["capabilities"], ["dashboard.card", "ha"])
+        self.assertEqual(manifest["capabilities"], ["dashboard.card", "ha", "host.read"])
         settings = {s["key"]: s for s in manifest["settings"]}
-        self.assertEqual(settings["source"]["default"], "checkmate")
-        self.assertEqual(settings["source"]["options"], ["checkmate", "uptime_kuma", "manual"])
+        self.assertEqual(settings["source"]["default"], "Automatic")
+        self.assertEqual(settings["source"]["options"], ["Automatic", "Checkmate", "Uptime Kuma", "Manual"])
         self.assertEqual(settings["manualEntities"]["type"], "list")
-        self.assertEqual(settings["manualEntities"]["visibleWhen"], {"key": "source", "equals": "manual"})
+        self.assertEqual(settings["manualEntities"]["visibleWhen"], {"key": "source", "equals": "Manual"})
 
         cards = {card["key"]: card for card in manifest["dashboard"]["cards"]}
         self.assertEqual(list(cards), ["uptime"])

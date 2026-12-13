@@ -19,7 +19,6 @@ import org.json.JSONObject;
  * categories (down, unknown, attention, paused) without inventing freshness or staleness rules.
  * Precedence, most serious first: down, then unknown, then attention. Paused monitors are listed
  * on their own and never color the card. An empty discovery is its own state, never an all-clear.
- * The published map stays within the card-data limit of 16 keys.
  */
 final class Rollup {
     private Rollup() {}
@@ -33,14 +32,23 @@ final class Rollup {
         String category = "unknown";
         String label = "Unknown";
         long sinceMs;
-        Double responseMs;
-        Double uptimePct;
         Double certDays;
+    }
+
+    /** The display name of a provider key, or empty when there is none. */
+    static String providerName(String provider) {
+        switch (provider) {
+            case "checkmate": return "Checkmate";
+            case "uptime_kuma": return "Uptime Kuma";
+            case "manual": return "Manual";
+            default: return "";
+        }
     }
 
     /** The data published before the first provider answer arrives. */
     static Map<String, Object> emptyData(String state, boolean stale) {
         Map<String, Object> data = base(state, stale);
+        data.put("provider", "");
         data.put("total", 0);
         data.put("down", 0);
         data.put("unknown", 0);
@@ -94,6 +102,7 @@ final class Rollup {
             : !attention.isEmpty() ? "attention" : "up";
 
         Map<String, Object> data = base(state, false);
+        data.put("provider", root.optString("provider", ""));
         data.put("total", total);
         data.put("down", down.size());
         data.put("unknown", unknown.size());
@@ -133,8 +142,8 @@ final class Rollup {
         return new JSONObject(new TreeMap<>(data)).toString();
     }
 
-    // Card data is limited to 16 keys in all, so the published map carries only what the
-    // templates read (15 keys). Counts that are derivable (like "up") stay out.
+    // The published map carries only what the templates read (16 entries); derivable counts
+    // such as "up" stay out.
     private static Map<String, Object> base(String state, boolean stale) {
         Map<String, Object> data = new HashMap<>();
         data.put("state", state);
@@ -150,8 +159,6 @@ final class Rollup {
         if (monitor.name.isEmpty()) monitor.name = monitor.id;
         String raw = record.optString("state", "").trim().toLowerCase(Locale.US);
         monitor.sinceMs = record.optLong("since_ms", 0L);
-        monitor.responseMs = numberOrNull(record, "response_ms");
-        monitor.uptimePct = numberOrNull(record, "uptime_pct");
         monitor.certDays = numberOrNull(record, "cert_days");
         switch (raw) {
             case "up":
@@ -198,23 +205,11 @@ final class Rollup {
         row.put("status_label", monitor.label);
         row.put("since_ms", monitor.sinceMs);
         List<String> parts = new ArrayList<>();
-        if (monitor.responseMs != null) parts.add(responseText(monitor.responseMs));
-        if (monitor.uptimePct != null) parts.add(trimNumber(monitor.uptimePct, 1) + "% up");
         if (monitor.certDays != null) {
             parts.add(monitor.certDays < 0 ? "cert expired" : Math.round(monitor.certDays) + "d cert");
         }
         row.put("detail", String.join(" \u00b7 ", parts));
         return row;
-    }
-
-    private static String responseText(double ms) {
-        if (ms >= 1000) return trimNumber(ms / 1000.0, 1) + " s";
-        return Math.round(ms) + " ms";
-    }
-
-    private static String trimNumber(double value, int digits) {
-        String text = String.format(Locale.US, "%." + digits + "f", value);
-        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
     }
 
     private static String countsText(int up, int total, int down, int unknown, int attention, int paused) {
