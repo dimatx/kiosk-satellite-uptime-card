@@ -46,6 +46,7 @@
       },
       {
         "type": "column",
+        "visible": "=(config.grid_options.columns ?? 12) > 2",
         "align": "=vertical ? 'center' : 'start'",
         "justify": "center",
         "gap": "=config.grid_options.rows == 1 ? 0 : 4",
@@ -63,7 +64,7 @@
             "align": "=vertical ? 'center' : 'start'",
             "color": "=on_fill ? '#FFFFFF' : skin.text"
           },
-          {"type": "text", "text": "=counts_text", "visible": "=config.grid_options.rows != 1 && counts_text != ''", "align": "=vertical ? 'center' : 'start'", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : skin.muted"}
+          {"type": "text", "text": "=counts_text", "visible": "=config.grid_options.rows != 1 && counts_text != '' && (vertical || (config.grid_options.columns ?? 12) > 6)", "align": "=vertical ? 'center' : 'start'", "size": "=size.state", "line_height": 1.1, "max_lines": 1, "color": "=on_fill ? '#FFFFFF' : skin.muted"}
         ]
       }
     ]
