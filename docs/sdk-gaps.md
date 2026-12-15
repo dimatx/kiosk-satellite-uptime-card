@@ -6,13 +6,15 @@ source. Numbers are stable; add new gaps at the end and mark resolved ones rathe
 them. They include feature requests, documentation gaps and debugging improvements, not only
 defects.
 
-Last checked on 2026-12-13 against SDK `0244243` and Kiosk Satellite 2026.12.15: all gaps below
-are open.
+Last checked on 2026-12-14 against SDK `41ae572` and Kiosk Satellite 2026.12.19: each gap says
+whether it is still open.
 
 Most impact first: 7 (overflow drops the final render) and 6 (no labels or migration for select
 settings) caused user-visible bugs; 3 and 5 cost the most debugging time.
 
 ## 1. Template cards cannot discover entities by integration (2026-12-12)
+
+**Status:** Open.
 
 **Feature request.** A template card's expressions can read a named entity (`state(id)`,
 `entity(id)`) and repeat over its settings, but cannot enumerate entities by integration, device,
@@ -27,6 +29,8 @@ a separate, larger feature request.
 
 ## 2. Template-card settings are not visible to plugin code (2026-12-12)
 
+**Status:** **Resolved** in SDK `e7c1c5f`: `getCardSettings` and the `cards.settings` event (host.read) give every placed card's settings to the plugin's code. Needs a Kiosk Satellite release after 2026.12.17.
+
 **Feature request.** `publishCardData` publishes named data keys shared by all of a plugin's
 cards; it is not an instance-specific publication API. Template expressions read each card's own
 settings as `config`, but plugin code has no way to receive them. A choice that changes what the
@@ -38,6 +42,8 @@ lifecycle, would allow per-card choices. Texture cards already pass arguments to
 so this is specifically a template-card limitation.
 
 ## 3. Template expression parse failures are silent (2026-12-12)
+
+**Status:** **Resolved** in SDK `21913be`: a failing expression shows in red on the card while the dashboard is edited and is logged once. Needs a Kiosk Satellite release after 2026.12.16.
 
 **Debugging gap; high priority.** An expression that does not parse, for example
 `=data.uptime ?? {}` because the language has list literals but no map literals, evaluates to null
@@ -51,6 +57,8 @@ failures should likewise be distinguishable from legitimate null data. Map liter
 documented empty-object idiom would help separately; clear diagnostics matter more.
 
 ## 4. The render_template subscription event shape is not documented (2026-12-12)
+
+**Status:** **Resolved** in SDK `21913be`: docs/home-assistant.md has a Follow a template section with the result and error events, the `level` meanings, Home Assistant's parsing of results (JSON without null arrives as a map) and that `listeners` counts toward the 30 KB event limit. This plugin already accepts both result shapes.
 
 **Documentation gap.** The Home Assistant guide says streaming commands such as `render_template`
 belong in `haSubscribe` and documents the generic wrapper, but gives no concrete example of where
@@ -71,6 +79,8 @@ listener-size caveat.
 
 ## 5. Card-data limits and remote diagnostics need clarification (2026-12-12)
 
+**Status:** **Resolved** in SDK `21913be`: docs/dashboard-cards.md has a card data limits table (16 keys, 64 KB in all, 256 map entries, 4096 list items, 4096-character strings, 8 deep, 10 changes a second) and a Test a card section with the remote commands.
+
 **Documentation and debugging gaps.** The docs say card data holds "at most 16 keys and 64 KB in
 all", which reads as a limit on the map passed to `publishCardData`. The limits in
 `PluginCardData.kt` are: 16 published data keys per plugin, up to 256 entries in each map, 64 KB
@@ -90,6 +100,8 @@ and `loadUrl` do not, under compass navigation).
 
 ## 6. Plugin select settings have no labels and no migration path (2026-12-13)
 
+**Status:** **Partly resolved** in SDK `21913be`: a saved choice an update no longer offers now goes back to the default instead of failing the update (Kiosk Satellite after 2026.12.16). Options still have no labels, so never rename one.
+
 **Feature request; caused a broken release.** A plugin-level `select` takes plain strings that are
 shown verbatim, so readable choices (`Uptime Kuma`) must also be the stored values; card settings
 already have `{"value", "label"}` options. And on update, Kiosk Satellite refuses the new version
@@ -107,6 +119,8 @@ manifest map old values to new ones. At minimum, document that option values are
 
 ## 7. Subscription overflow drops the newest events (2026-12-13)
 
+**Status:** **Documented** in SDK `21913be`: a fresh subscription gets a fresh result after `overflow`, as this plugin does. The queue still drops the newest event.
+
 **Behavior gap; caused a visible bug.** When a plugin falls behind, Kiosk Satellite keeps 64
 subscription events and drops the newest, then reports `overflow`. For snapshot streams such as
 `render_template`, where each event replaces the last, the newest event is the only one that
@@ -122,6 +136,8 @@ can be the one lost.
 
 ## 8. Pausing a Home Assistant subscription while cards are hidden shows stale data on wake (2026-12-13)
 
+**Status:** **Resolved** in SDK `21913be`: Know when the cards show now says to follow `shown` for polling and `placed` for a Home Assistant subscription.
+
 **Documentation gap.** "Know when the cards show" suggests pausing work while `shown` is 0 and
 publishing fresh data when it rises. For polling that is right. For a Home Assistant subscription
 it is not: the shared Home Assistant connection closes a minute after the last subscription ends,
@@ -136,12 +152,16 @@ push subscriptions.
 
 ## 9. The SDK build compiles plugin sources with the platform encoding (2026-12-13)
 
+**Status:** **Resolved** in SDK `6d1be43`: `tools/build.py` and `tools/test.py` pass `-encoding UTF-8`. The release workflow builds against SDK `41ae572`.
+
 **Tooling defect.** `tools/build.py` runs `javac` without `-encoding UTF-8`. On Windows a UTF-8
 source with non-ASCII literals (such as `·`) compiles without warning into mojibake (`Â·`), while
 the same source builds correctly on Linux CI. Pass `-encoding UTF-8` to both `javac` calls. This
 plugin keeps its Java sources ASCII (`\u00b7`) as a workaround.
 
 ## 10. The native more-info dialog shows no history (2026-12-13)
+
+**Status:** Open.
 
 **Feature request.** Tapping an entity on a native dashboard opens Kiosk Satellite's more-info
 dialog (`more_info.dart`), which shows the state and controls but, unlike Home Assistant's own
