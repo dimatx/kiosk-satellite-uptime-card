@@ -4,11 +4,11 @@
   "id": "ks-uptime-card",
   "name": "Uptime card",
   "icon": "icon.png",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
   "entryClass": "dimatx.ksuptime.UptimePlugin",
-  "description": "Uptime at a glance for your Checkmate or Uptime Kuma monitors in Home Assistant.",
+  "description": "Monitor status at a glance for Checkmate or Uptime Kuma.",
   "author": "dimatx",
   "license": "MIT",
   "capabilities": [
@@ -28,7 +28,7 @@
         "Uptime Kuma",
         "Chosen entities"
       ],
-      "description": "Automatic uses Checkmate if it's set up, otherwise Uptime Kuma."
+      "description": "Automatic uses Checkmate if set up, otherwise Uptime Kuma."
     },
     {
       "key": "manualEntities",
@@ -60,7 +60,7 @@
       {
         "key": "uptime",
         "name": "Uptime",
-        "description": "Whether every monitor is up, and which ones are not.",
+        "description": "Whether every monitor is up, and which are not.",
         "icon": "mdi:heart-pulse",
         "group": "information",
         "template": "cards/uptime.json",

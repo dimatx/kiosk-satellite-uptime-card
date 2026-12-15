@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- Docs and copy cleanup for consistency.
+
 ## 0.8.1
 
 - The **Entities** setting lists every reading that counts as up (`on`, `up`, `online`, `ok`, `connected`, `home`), and the README's privacy note matches what the plugin reads since 0.7.0.
