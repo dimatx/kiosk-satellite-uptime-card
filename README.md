@@ -1,22 +1,30 @@
 # Uptime card for Kiosk Satellite
 
 <p align="center">
-  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards in horizontal and vertical sizes: all monitors up in green, one down in red, and nine unknown in amber, each with one card using the entire-card color option.">
+  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards: all up in green, one down in red, nine unknown in amber.">
 </p>
 
-Monitor status at a glance for Checkmate and Uptime Kuma. **Requires Kiosk Satellite 2026.12.10 or newer.**
+**Know every service is up before you ask.**
 
+One card tells you whether your Checkmate or Uptime Kuma monitors are healthy, and names the ones that are not. You get the answer from across the room, with no dashboard to open. **Requires Kiosk Satellite 2026.12.10 or newer.**
+
+## Highlights
+
+- **Spot trouble from across the room.** Green means all up, red means something is down, amber means check it.
+- **Find the culprit fast.** Wide cards name affected monitors and how long they have been down, such as `NAS down for 2h`.
+- **Start with zero setup.** Monitors are found automatically, using Checkmate if set up, otherwise Uptime Kuma.
+- **Trust the all-clear.** An empty monitor list shows amber, never green.
 ## Install
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card)
 
-Or paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, then **Preview** and **Trust and install**. Enable **Uptime card** on each kiosk.
+Or add it manually: paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, then choose **Preview** and **Trust and install**. Enable **Uptime card** on each kiosk.
 
 ## Set up
 
 1. In the dashboard editor, choose **Add card → Uptime**.
-2. Optionally set a title and size. Monitors are found automatically.
-3. To pick a source, change **Monitors** in the plugin settings. See [how it works](docs/how-it-works.md).
+2. Set a title and size if you like. Monitors are found automatically.
+3. To choose a source, change **Monitors** in the plugin settings. See [how it works](docs/how-it-works.md).
 
 ## What it shows
 
@@ -47,7 +55,7 @@ On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit plu
 
 ## Privacy
 
-Read-only, over the kiosk's existing Home Assistant connection (one `render_template` subscription) and a check for whether a dashboard holds an Uptime card (`host.read`). No credentials, no third parties, no changes to Home Assistant.
+Private by design: the card only reads, over the kiosk's existing Home Assistant connection (one `render_template` subscription) and a check for whether a dashboard holds an Uptime card (`host.read`). No credentials, no third parties, no changes to Home Assistant.
 
 ## Development
 
@@ -67,8 +75,10 @@ Release by publishing a GitHub release tagged `vX.Y.Z`; the **Release** workflow
 - [Navigation bar](https://github.com/dimatx/kiosk-satellite-navbar) — navigation for pages, menus and camera views
 - [Action bar](https://github.com/dimatx/kiosk-satellite-action-bar) — controls for lights, shades, locks and more
 - [Live notifications](https://github.com/dimatx/kiosk-satellite-live-notifications) — rotating entity updates on dashboards and screensavers
-- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance
 - [Door card](https://github.com/dimatx/kiosk-satellite-door-card) — door and lock status at a glance
+- [Leak card](https://github.com/dimatx/ks-leak-card) — leak and battery status at a glance
+- [Vehicle card](https://github.com/dimatx/kiosk-satellite-vehicle-card) — battery, charging and controls for your car
+- [Battery card](https://github.com/dimatx/kiosk-satellite-battery-card) — low and critical batteries at a glance
 
 ## License
 
