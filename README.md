@@ -14,6 +14,7 @@ One card tells you whether your Checkmate or Uptime Kuma monitors are healthy, a
 - **Find the culprit fast.** Wide cards name affected monitors and how long they have been down, such as `NAS down for 2h`.
 - **Start with zero setup.** Monitors are found automatically, using Checkmate if set up, otherwise Uptime Kuma.
 - **Trust the all-clear.** An empty monitor list shows amber, never green.
+
 ## Install
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card)
@@ -59,16 +60,10 @@ Private by design: the card only reads, over the kiosk's existing Home Assistant
 
 ## Development
 
-Set `KS_PLUGIN_SDK` to a checkout of the [plugin SDK](https://github.com/jxlarrea/kiosk-satellite-plugins), then run:
-
-```sh
-python tests/test_package.py
-python tests/test_templates.py
-python tests/test_rollup.py      # needs a JDK; downloads org.json once
-node --test tests/test_appearance.js
-```
-
-Release by publishing a GitHub release tagged `vX.Y.Z`; the **Release** workflow attaches the assets. Never upload them by hand. See the [changelog](CHANGELOG.md) and [Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
+- **Test:** set `KS_PLUGIN_SDK` to a checkout of the [plugin SDK](https://github.com/jxlarrea/kiosk-satellite-plugins), then run `python tests/test_package.py`, `python tests/test_templates.py`, `python tests/test_rollup.py` (needs a JDK) and `node --test tests/test_appearance.js`.
+- **Build:** `python tools/build.py <path-to-this-repo>` from the SDK.
+- **Release:** publish a `vX.Y.Z` release and the **Release** workflow attaches the assets. Never upload them by hand.
+- **More:** [changelog](CHANGELOG.md) and [Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
 
 ## More Kiosk Satellite plugins
 
