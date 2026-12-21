@@ -1,31 +1,73 @@
+<div align="center">
+
+<img src="assets/icon.png" width="96" alt="Uptime card">
+
 # Uptime card for Kiosk Satellite
 
-<p align="center">
-  <img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards: all up in green, one down in red, nine unknown in amber.">
+### Know every service is up before you ask.
+
+<p>
+<a href="https://github.com/jxlarrea/kiosk-satellite"><img src="https://img.shields.io/badge/Kiosk%20Satellite-2026.12.10%2B-41BDF5.svg" alt="Kiosk Satellite 2026.12.10 or newer"></a>
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card/releases/latest"><img src="https://img.shields.io/github/v/release/dimatx/kiosk-satellite-uptime-card?label=Release&color=e2702f" alt="The latest release"></a>
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT license"></a>
 </p>
 
-**Know every service is up before you ask.**
+A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) dashboard card that shows whether your Checkmate or Uptime Kuma monitors are healthy, and names the ones that are not.
 
-One card tells you whether your Checkmate or Uptime Kuma monitors are healthy, and names the ones that are not. You get the answer from across the room, with no dashboard to open. **Requires Kiosk Satellite 2026.12.10 or newer.**
+<p>
+<a href="https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card"><img src="https://kiosksatellite.com/img/badges/plugin-add.svg" alt="Install in Kiosk Satellite"></a>
+</p>
 
-## Highlights
+<p>
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card#get-started">Get started</a> &middot;
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card#what-it-shows">What it shows</a> &middot;
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card#layout">Layout</a> &middot;
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card/blob/main/CHANGELOG.md">Changelog</a> &middot;
+<a href="https://github.com/dimatx/kiosk-satellite-uptime-card#contributing">Contributing</a>
+</p>
+
+<p>
+<img src="docs/uptime-readme-hero.png" width="800" alt="Uptime cards: all up in green, one down in red, nine unknown in amber">
+</p>
+
+</div>
+
+## Features
 
 - **Spot trouble from across the room.** Green means all up, red means something is down, amber means check it.
 - **Find the culprit fast.** Wide cards name affected monitors and how long they have been down, such as `NAS down for 2h`.
 - **Start with zero setup.** Monitors are found automatically, using Checkmate if set up, otherwise Uptime Kuma.
 - **Trust the all-clear.** An empty monitor list shows amber, never green.
 
-## Install
+Also built in:
 
-[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=dimatx/kiosk-satellite-uptime-card)
+- 👆 **Tap for details.** Affected monitors by state with durations, and paused monitors if you want them.
+- 🎨 **Your colors.** Color just the icon or the entire card, separately for all-clear and trouble.
+- 📐 **Fits any size.** From an icon-only tile to a wide card that lists affected monitors.
+- 🏠 **Opens Home Assistant.** Tap a monitor row to jump to it.
 
-Or add it manually: paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, then choose **Preview** and **Trust and install**. Enable **Uptime card** on each kiosk.
+<details>
+<summary><b>Every feature in detail</b></summary>
 
-## Set up
+- **Clear states.** Green for all up, red when any monitor is `down` (down wins over other states), amber for unknown, unavailable, pending, initializing, in maintenance or breached, and gray when Home Assistant is unreachable.
+- **Paused never colors the card.** Wide cards add `· 2 paused` to the all-up count.
+- **No false all-clear.** With no monitors found, the card shows amber `No monitors found`.
+- **How long.** With one affected monitor, wide cards add the duration, such as **NAS down for 2h**.
+- **Automatic monitor discovery.** Checkmate first, otherwise Uptime Kuma. Change **Monitors** in the plugin settings to pick a source. See [how it works](docs/how-it-works.md).
+- **Names that fit.** On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit plus a count, such as **NAS, Router +2**.
+- **Details on tap.** Affected monitors grouped by state with durations, plus paused monitors (optional). Tap a row for the monitor in Home Assistant.
+- **Read only.** The card never changes anything in Home Assistant.
 
-1. In the dashboard editor, choose **Add card → Uptime**.
-2. Set a title and size if you like. Monitors are found automatically.
-3. To choose a source, change **Monitors** in the plugin settings. See [how it works](docs/how-it-works.md).
+</details>
+
+## Get started
+
+You need Kiosk Satellite **2026.12.10** or newer, with Checkmate or Uptime Kuma monitors available in Home Assistant.
+
+1. **Install it** with the badge above, or paste `https://github.com/dimatx/kiosk-satellite-uptime-card` into **Settings → Plugin Manager → Add plugin**, then choose **Preview** and **Trust and install**.
+2. **Enable it** by turning on **Uptime card** on each kiosk.
+3. **Add the card.** In the dashboard editor, choose **Add card → Uptime**. Set a title and size if you like. Monitors are found automatically.
+4. **Choose a source** (optional) by changing **Monitors** in the plugin settings. See [how it works](docs/how-it-works.md).
 
 ## What it shows
 
@@ -54,16 +96,16 @@ Tap the card for details: affected monitors by state, with durations, and paused
 
 On Kiosk Satellite 2026.12.11 or newer, wide cards show as many names as fit plus a count, such as **NAS, Router +2**.
 
-## Privacy
+## Where data goes
 
-Private by design: the card only reads, over the kiosk's existing Home Assistant connection (one `render_template` subscription) and a check for whether a dashboard holds an Uptime card (`host.read`). No credentials, no third parties, no changes to Home Assistant.
+The card only reads, over the kiosk's existing Home Assistant connection (one `render_template` subscription), plus a check for whether a dashboard holds an Uptime card (`host.read`). It sends nothing to third parties, needs no credentials and changes nothing in Home Assistant.
 
-## Development
+## Contributing
 
 - **Test:** set `KS_PLUGIN_SDK` to a checkout of the [plugin SDK](https://github.com/jxlarrea/kiosk-satellite-plugins), then run `python tests/test_package.py`, `python tests/test_templates.py`, `python tests/test_rollup.py` (needs a JDK) and `node --test tests/test_appearance.js`.
 - **Build:** `python tools/build.py <path-to-this-repo>` from the SDK.
 - **Release:** publish a `vX.Y.Z` release and the **Release** workflow attaches the assets. Never upload them by hand.
-- **More:** [changelog](CHANGELOG.md) and [Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
+- **More:** [changelog](CHANGELOG.md), [how it works](docs/how-it-works.md) and [Issues](https://github.com/dimatx/kiosk-satellite-uptime-card/issues).
 
 ## More Kiosk Satellite plugins
 
